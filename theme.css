@@ -127,3 +127,8 @@ body{overflow-x:hidden;overscroll-behavior-y:none}
 .fld input:focus,.fld textarea:focus,.fld select:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 .fld textarea{min-height:84px;resize:vertical}
 [hidden]{display:none!important}
+
+[id]{scroll-margin-top:84px}
+.bn:focus-visible,.cat:focus-visible,.btn-y:focus-visible,.login:focus-visible,.ib:focus-visible{outline:3px solid #7db0ff;outline-offset:2px}
+.skel{background:linear-gradient(90deg,#e3ebfa,#f3f7ff,#e3ebfa);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:28px;min-height:200px}
+@keyframes sk{to{background-position:-200% 0}}

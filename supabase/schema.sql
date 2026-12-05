@@ -147,6 +147,9 @@ language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); v_total integer; v_order uuid; v_n integer;
 begin
   if v_uid is null then raise exception 'Login required'; end if;
+  if (select count(*) from public.orders where user_id = v_uid and status = 'pending') >= 10 then
+    raise exception 'Too many unpaid orders - please complete or wait for earlier ones to be confirmed';
+  end if;
   select coalesce(sum(p.price),0), count(*) into v_total, v_n
   from public.products p
   where p.id = any(p_ids) and p.is_active

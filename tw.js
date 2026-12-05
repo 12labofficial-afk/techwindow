@@ -11,6 +11,8 @@ TW.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 TW.money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 TW.ytId=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:'')};
 TW.mapProduct=r=>({id:r.id,title:r.title,type:r.category||'General',label:r.label||'',desc:r.description||'',pts:r.points||[],img:r.image_url||'',orig:r.original_price>r.price?r.original_price:r.price,price:r.price,pop:r.popularity||0,isNew:!!r.is_new,active:r.is_active!==false,sort:r.sort_order||0});
+TW.safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const within=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 TW.toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(TW.toast.t);TW.toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 
 /* ---------- auth (Google only) ---------- */
@@ -23,7 +25,7 @@ async function loadProfile(){
 }
 TW.ready=(async()=>{
  if(!sb)return;
- try{const {data}=await sb.auth.getSession();TW.user=(data.session&&data.session.user)||null;await loadProfile()}catch(e){}
+ try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile()}catch(e){}
  sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();TW._l.forEach(f=>f())},0)});
 })();
 TW.signIn=async()=>{
@@ -38,7 +40,7 @@ TW.avatar=()=>{const p=TW.profile||{},m=(TW.user&&TW.user.user_metadata)||{};ret
 /* ---------- data (DB first, cached copy / seed as fallback) ---------- */
 async function load(key,fn,seed){
  if(!sb)return seed;
- try{const v=await fn();ls.set(key,v);return v}catch(e){return ls.get(key,seed)}
+ try{const v=await within(fn(),6000);ls.set(key,v);return v}catch(e){return ls.get(key,seed)}
 }
 TW.products=()=>load('products',async()=>{
  const {data,error}=await sb.from('products').select('*').eq('is_active',true).order('sort_order').order('popularity',{ascending:false});
@@ -49,6 +51,9 @@ TW.testimonials=()=>load('testi',async()=>{
 TW.settings=()=>load('settings',async()=>{
  const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
+
+/* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
+TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
 /* ---------- orders ---------- */
 TW.placeOrder=async ids=>{const {data,error}=await sb.rpc('place_order',{p_ids:ids});if(error)throw error;return data};
@@ -62,14 +67,14 @@ TW.ownedIds=async()=>{
  try{const o=await TW.myOrders(),s=new Set();o.filter(x=>x.status==='paid').forEach(x=>x.order_items.forEach(i=>i.product_id&&s.add(i.product_id)));return s}catch(e){return new Set()}};
 TW.downloads=async()=>{
  if(!sb||!TW.user)return{};
- try{const {data}=await sb.from('product_files').select('product_id,url'),m={};(data||[]).forEach(r=>m[r.product_id]=r.url);return m}catch(e){return{}}};
+ try{const {data}=await sb.from('product_files').select('product_id,url'),m={};(data||[]).forEach(r=>{const u=TW.safeUrl(r.url);if(u)m[r.product_id]=u});return m}catch(e){return{}}};
 
 /* ---------- shared UI: login modal + account sheet ---------- */
 const G='<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.5 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-17z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.9 2.3-8.8 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 function modal(html){
  closeModal();const o=document.createElement('div');o.className='mdl';o.innerHTML='<div class="mdl-c">'+html+'</div>';
- o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))closeModal()});document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('on'));return o}
-function closeModal(){document.querySelectorAll('.mdl').forEach(m=>m.remove())}
+ document.documentElement.style.overflow='hidden';o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))closeModal()});document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('on'));return o}
+function closeModal(){document.querySelectorAll('.mdl').forEach(m=>m.remove());if(!document.querySelector('.sheet.on'))document.documentElement.style.overflow=''}
 TW.closeModal=closeModal;
 TW.loginModal=msg=>{
  const o=modal('<button class="x mdl-x" data-x aria-label="Close">×</button><div class="tw" style="margin:0 auto 12px;width:56px;height:56px;font-size:20px">TW</div><h3>Welcome to Tech Window</h3><p>'+TW.esc(msg||'Login to buy products and see your order history.')+'</p><button class="gbtn" id="twG">'+G+'<span>Continue with Google</span></button><small>Only Google login is available.</small>');
@@ -90,6 +95,7 @@ TW.mountAuth=btn=>{
   else{const a=TW.avatar();btn.innerHTML=(a?'<img src="'+TW.esc(a)+'" alt="" referrerpolicy="no-referrer">':'')+'<span>'+TW.esc(TW.name().split(' ')[0])+'</span>'}
   btn.classList.toggle('in',!!TW.user)};
  btn.onclick=()=>TW.accountMenu();paint();TW.ready.then(paint);TW.onChange(paint)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 document.addEventListener('DOMContentLoaded',()=>{
  TW.mountAuth(document.getElementById('authBtn'));
  document.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();TW.accountMenu()}));

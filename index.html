@@ -57,7 +57,7 @@ const off=p=>p.orig>p.price?Math.round((1-p.price/p.orig)*100):0;
 const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]||'🛍️'}</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
 function banner(p,btn,href){
  const o=off(p);
- return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}"`:''}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
+ return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}" tabindex="0" role="link"`:'tabindex="0"'}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
  <div class="bn-body">${p.label?`<span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${E(p.label)}</span>`:''}<h3 class="sm">${E(p.title)}</h3>
  <ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul>
  <div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${btn}</div></div></article>`}
@@ -68,20 +68,20 @@ let P=[];
 function renderProducts(){
  const cs=P.filter(p=>p.type==='Courses'),rest=P.filter(p=>p.type!=='Courses').sort((a,b)=>b.pop-a.pop).slice(0,8);
  $('#courses').hidden=$('#crs').hidden=!cs.length;
- $('#crs').innerHTML=cs.map(p=>banner(p,btn,go)).join('');
- $('#prods').innerHTML=rest.length?rest.map(p=>banner(p,btn,go)).join(''):'<div class="empty"><b>No products yet</b>Check back soon.</div>';
+ $('#crs').innerHTML=cs.map(p=>banner(p,btn,go+'?p='+encodeURIComponent(p.id))).join('');
+ $('#prods').innerHTML=rest.length?rest.map(p=>banner(p,btn,go+'?p='+encodeURIComponent(p.id))).join(''):'<div class="empty"><b>No products yet</b>Check back soon.</div>';
  const cats=[...new Set(P.map(p=>p.type))];
  $('#chips').innerHTML=cats.map(c=>`<a class="cat" href="store/index.html?c=${encodeURIComponent(c)}">${E(c)}</a>`).join('');
 }
 function renderSettings(S){
  const id=TW.ytId(S.hero_video_url);
- if(id)$('#heroVid').src='https://www.youtube.com/embed/'+id;else $('.vid').style.display='none';
+ if(id){const u='https://www.youtube.com/embed/'+id;if($('#heroVid').getAttribute('src')!==u)$('#heroVid').src=u;$('.vid').style.display=''}else $('.vid').style.display='none';
  $('#hBadge').textContent=S.hero_badge||'';$('#hBadge').style.display=S.hero_badge?'':'none';
  $('#hTitle').innerHTML=E(S.hero_title||'').replace(/\*\*(.+?)\*\*/g,'<em>$1</em>');
  $('#hText').textContent=S.hero_text||'';
  $('#fText').textContent=S.footer_text||'';
  const soc=[['facebook','Facebook'],['instagram','Instagram'],['youtube','YouTube'],['x','X'],['whatsapp','WhatsApp'],['telegram','Telegram']];
- $('#soc').innerHTML=soc.filter(x=>S['social_'+x[0]]).map(x=>`<a href="${E(S['social_'+x[0]])}" target="_blank" rel="noopener">${x[1]}</a>`).join('');
+ $('#soc').innerHTML=soc.filter(x=>TW.safeUrl(S['social_'+x[0]])).map(x=>`<a href="${E(TW.safeUrl(S['social_'+x[0]]))}" target="_blank" rel="noopener">${x[1]}</a>`).join('');
  if(S.yt_channel_id||S.yt_handle)subs(S);
  if(S.yt_handle||S.yt_channel_id)$('#subBtn').href=S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):'https://www.youtube.com/channel/'+S.yt_channel_id;
 }
@@ -104,9 +104,18 @@ function subs(S){
  load();if(!subs.t)subs.t=setInterval(load,60000);
  document.addEventListener('visibilitychange',()=>!document.hidden&&load());
 }
+const sig=x=>JSON.stringify(x);
+let lastS='',lastP='',lastT='';
+function paint(S,pr,T){
+ if(sig(S)!==lastS){lastS=sig(S);renderSettings(S)}
+ if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
+ if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
+}
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi());   // instant: cached / demo data
 (async()=>{
  const [S,pr,T]=await Promise.all([TW.settings(),TW.products(),TW.testimonials()]);
- P=pr;renderSettings(S);renderProducts();renderTesti(T);
+ paint(S,pr,T);                                                    // then fresh data from the database
 })();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-href]');if(c)location.href=c.dataset.href}});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-href]');if(c)location.href=c.dataset.href});
 </script></body></html>

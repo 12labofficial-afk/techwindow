@@ -31,7 +31,7 @@ main{max-width:1440px;margin:auto;padding:6px 20px 90px}
 .bnav .cnt{font-style:normal}
 @media(max-width:820px){.hdr .ib{display:none}.srch{padding:10px 14px 0}main{padding:6px 14px 90px}}
 </style></head><body>
-<header class="hdr"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a><nav><a href="../index.html">Home</a><a href="index.html">Shop</a></nav><div class="sp"></div>
+<header class="hdr"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a><nav><a href="../index.html">Home</a><a href="index.html">Shop</a><a href="../index.html#courses">Courses</a></nav><div class="sp"></div>
  <button class="login" id="authBtn">Login with Google</button>
  <button class="ib" id="btnBuys" aria-label="My purchases"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg></button>
  <button class="ib" id="btnCart" aria-label="Cart"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg><span class="cnt" id="cnt" hidden>0</span></button></header>
@@ -56,7 +56,7 @@ const off=p=>p.orig>p.price?Math.round((1-p.price/p.orig)*100):0;
 const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]||'🛍️'}</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
 function banner(p,btn,href){
  const o=off(p);
- return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}"`:''}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
+ return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}" tabindex="0" role="link"`:'tabindex="0"'}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
  <div class="bn-body">${p.label?`<span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${E(p.label)}</span>`:''}<h3 class="sm">${E(p.title)}</h3>
  <ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul>
  <div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${btn}</div></div></article>`}
@@ -77,8 +77,8 @@ function render(){
  $('#main').innerHTML=`<div class="sec"><div><small style="color:var(--red);font-weight:900;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;display:block">${S.q?'Search':'Store'}</small><h2 style="font-size:26px;letter-spacing:-.02em">${S.q?`${l.length} result${l.length===1?'':'s'} for “${E(S.q)}”`:S.cat==='All'?'All Products':E(S.cat)}</h2></div></div>`+(l.length?`<div class="grid">${l.map(p=>banner(p,cardBtn(p))).join('')}</div>`:'<div class="empty"><b>Nothing found</b>Try another word or category.</div>');
  const n=S.cart.length;$('#cnt').hidden=$('#cnt2').hidden=!n;$('#cnt').textContent=$('#cnt2').textContent=n}
 const toast=TW.toast;
-const open=id=>{$('#ov').classList.add('on');$(id).classList.add('on')};
-const closeAll=()=>{$('#ov').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'))};
+const open=id=>{$('#ov').classList.add('on');$(id).classList.add('on');document.documentElement.style.overflow='hidden'};
+const closeAll=()=>{$('#ov').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));document.documentElement.style.overflow=''};
 function add(id){if(owned(id))return toast('You already own this');if(S.cart.includes(id))return toast('Already in cart');S.cart.push(id);saveCart();render();toast('Added to cart ✓')}
 function product(id){const p=get(id);if(!p)return;$('#pCat').textContent=p.type;const o=off(p);
  $('#pBody').innerHTML=`${imgTag(p)}${p.label?`<span class="lbl y">${E(p.label)}</span>`:''}<h2>${E(p.title)}</h2><ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul><div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${o?`<span class="lbl r">${o}% OFF</span>`:''}</div>${p.desc?`<p>${E(p.desc)}</p>`:''}<p>Access unlocks after payment is confirmed.</p>`;
@@ -142,14 +142,19 @@ document.addEventListener('click',async e=>{const t=e.target;let el;
  if(el=t.closest('.bn[data-id]'))return product(el.dataset.id)});
 $('#q').addEventListener('input',e=>{S.q=e.target.value.trim().toLowerCase();render()});
 $('#sort').addEventListener('change',e=>{S.sort=e.target.value;render()});
-document.addEventListener('keydown',e=>e.key==='Escape'&&closeAll());
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('.bn[data-id]');if(c)product(c.dataset.id)}});
 async function refreshOwned(){S.owned=await TW.ownedIds();render()}
+let sigP='';
+function setData(st,pr){
+ S.settings=st;
+ if(JSON.stringify(pr)!==sigP){sigP=JSON.stringify(pr);S.P=pr;S.cart=S.cart.filter(id=>pr.some(p=>p.id===id));if(!cats().includes(S.cat))S.cat='All';render()}
+}
+setData(TW.cache.settings(),TW.cache.products());               // instant: cached / demo data (no empty flash)
 (async()=>{
  const [st,pr]=await Promise.all([TW.settings(),TW.products()]);
- S.settings=st;S.P=pr;S.cart=S.cart.filter(id=>pr.some(p=>p.id===id));
- if(!cats().includes(S.cat))S.cat='All';
- render();
+ setData(st,pr);
  await TW.ready;await refreshOwned();
+ const pid=qs.get('p');if(pid&&get(pid))product(pid);
  if(qs.get('orders'))orders();
 })();
 TW.onChange(refreshOwned);
