@@ -1,7 +1,8 @@
 // Edge Function "chat-notify" — Web Push to the admins' browsers/phones.
-//   action "init"    (admin)  : creates the VAPID key pair once (private key stays in public.private_settings)
-//   action "message" (buyer)  : after chat_send(), pushes "new message" to every subscribed admin device
-//   action "test"    (admin)  : sends a test notification to the caller's own devices
+//   action "init"    (any user): creates the VAPID key pair once (private key stays in public.private_settings)
+//   action "message" (buyer)   : after chat_send(), pushes "new message" to every subscribed ADMIN device
+//   action "reply"   (admin)   : after admin_chat_send(), pushes the reply to the customer's own devices
+//   action "test"    (any user): sends a test notification to the caller's own devices
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -39,7 +40,6 @@ Deno.serve(async (req) => {
     };
     let keys = await loadKeys();
     if (body.action === "init") {
-      if (!isAdmin) return json({ error: "Admin only" }, 403);
       if (!keys.pub || !keys.priv) {
         const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
         const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       }
       return json({ public_key: keys.pub });
     }
-    if (!keys.pub || !keys.priv) return json({ error: "Push not initialised yet (open Admin → Chat and enable notifications)" }, 400);
+    if (!keys.pub || !keys.priv) return json({ error: "Push not initialised yet — enable notifications once first" }, 400);
     webpush.setVapidDetails(url, keys.pub, keys.priv);
 
     const send = async (subs: { endpoint: string; p256dh: string; auth: string }[], payload: unknown) => {
@@ -73,9 +73,24 @@ Deno.serve(async (req) => {
     };
 
     if (body.action === "test") {
-      if (!isAdmin) return json({ error: "Admin only" }, 403);
       const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth").eq("user_id", user.id);
-      const r = await send(subs || [], { title: "Tech Window", body: "Test notification — chat alerts are working ✓", url: "/admin/#chat", tag: "tw-test" });
+      const r = await send(subs || [], { title: "Tech Window", body: "Test notification — chat alerts are working ✓", url: isAdmin ? "/admin/#chat" : "/?chat=1", tag: "tw-test", aud: isAdmin ? "admin" : "user" });
+      return json(r);
+    }
+
+    if (body.action === "reply") {
+      if (!isAdmin) return json({ error: "Admin only" }, 403);
+      const id = String(body.message_id || "");
+      if (!UUID.test(id)) return json({ error: "Bad message id" }, 400);
+      const { data: m } = await db.from("chat_messages").select("id,body,sender,notified,created_at,thread_id").eq("id", id).maybeSingle();
+      if (!m || m.sender !== "admin" || m.notified) return json({ skipped: true });
+      if (Date.now() - new Date(m.created_at).getTime() > 5 * 60_000) return json({ skipped: true });
+      const { data: claimed } = await db.from("chat_messages").update({ notified: true }).eq("id", id).eq("notified", false).select("id");
+      if (!claimed || !claimed.length) return json({ skipped: true });
+      const { data: th } = await db.from("chat_threads").select("id,user_id").eq("id", m.thread_id).maybeSingle();
+      if (!th) return json({ skipped: true });
+      const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth").eq("user_id", th.user_id);
+      const r = await send(subs || [], { title: "Tech Window Support", body: String(m.body).slice(0, 140), url: "/?chat=1", tag: "reply-" + th.id, aud: "user" });
       return json(r);
     }
 
@@ -89,9 +104,10 @@ Deno.serve(async (req) => {
       if (Date.now() - new Date(m.created_at).getTime() > 5 * 60_000) return json({ skipped: true });
       const { data: claimed } = await db.from("chat_messages").update({ notified: true }).eq("id", id).eq("notified", false).select("id");
       if (!claimed || !claimed.length) return json({ skipped: true });
-      const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth");
+      const { data: admins } = await db.from("profiles").select("id").eq("role", "admin");
+      const { data: subs } = await db.from("push_subs").select("endpoint,p256dh,auth").in("user_id", (admins || []).map((a) => a.id));
       const name = prof?.full_name || prof?.email || "A customer";
-      const r = await send(subs || [], { title: "💬 " + name, body: String(m.body).slice(0, 140), url: "/admin/#chat", tag: "chat-" + th.id });
+      const r = await send(subs || [], { title: "💬 " + name, body: String(m.body).slice(0, 140), url: "/admin/#chat", tag: "chat-" + th.id, aud: "admin" });
       return json(r);
     }
     return json({ error: "Unknown action" }, 400);

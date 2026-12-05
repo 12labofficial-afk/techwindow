@@ -220,7 +220,7 @@ function drawConv(){
   el.innerHTML=`<div class="chd"><button class="b bk" id="cBack">‹ Back</button><div><b>${E(pname(p))}</b><br><small style="color:var(--muted)">${E(p.email||'')}</small></div></div><div class="cmsgs" id="cMsgs"></div><form class="cfm" id="cForm"><input id="cIn" maxlength="1000" autocomplete="off" placeholder="Type a reply…"><button class="btn-y" style="height:44px">Send</button></form>`;
   $('#cBack').onclick=()=>{AC.cur=null;AC.drawn=null;drawList();drawConv()};
   $('#cForm').onsubmit=async e=>{e.preventDefault();const i=$('#cIn'),v=i.value.trim();if(!v)return;i.value='';
-   try{await q(sb.rpc('admin_chat_send',{p_thread:AC.cur,p_body:v}));await chatMsgs();drawConv();refreshChat()}catch(err){i.value=v;TW.toast(errMsg(err))}}}
+   try{const mid=await q(sb.rpc('admin_chat_send',{p_thread:AC.cur,p_body:v}));sb.functions.invoke('chat-notify',{body:{action:'reply',message_id:mid}}).catch(()=>{});await chatMsgs();drawConv();refreshChat()}catch(err){i.value=v;TW.toast(errMsg(err))}}}
  const m=$('#cMsgs'),near=m.scrollHeight-m.scrollTop-m.clientHeight<100||!m.children.length;
  m.innerHTML=AC.msgs.map(x=>`<div class="cm ${x.sender==='admin'?'me':'usr'}"><p>${E(x.body)}</p><small>${fmtT(x.created_at)}</small></div>`).join('');
  if(near)m.scrollTop=m.scrollHeight;

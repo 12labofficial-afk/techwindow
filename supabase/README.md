@@ -30,3 +30,8 @@
 - Customers use the **Help** button (bottom-right); admins reply in **Admin → Live Chat** (realtime).
 - Deploy the Edge Function `chat-notify` (JWT verification ON). Then open Admin → Live Chat → **Enable notifications** once per browser/phone: this creates the VAPID keys automatically and subscribes the device.
 - iPhone: add the site to the Home Screen first (iOS 16.4+), then enable notifications inside the installed app.
+
+## Customer push alerts (live chat replies)
+Logged-in customers can turn on reply alerts from the 🔔 button / strip inside the chat panel. Their device subscription is stored in `push_subs`
+(`save_push_sub`, any logged-in user, max 5 devices each). When an admin replies, the site calls the `chat-notify` Edge Function (`action: reply`),
+which pushes to that customer's devices only; tapping the notification opens `/?chat=1`. iPhone/iPad needs the site added to the Home Screen (iOS 16.4+).

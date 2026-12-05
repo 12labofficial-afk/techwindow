@@ -378,7 +378,7 @@ begin
   if not public.is_admin() then raise exception 'Admin only'; end if;
   if v_body = '' then raise exception 'Empty message'; end if;
   if not exists (select 1 from public.chat_threads where id = p_thread) then raise exception 'Thread not found'; end if;
-  insert into public.chat_messages(thread_id, sender, body, notified) values (p_thread, 'admin', v_body, true) returning id into v_msg;
+  insert into public.chat_messages(thread_id, sender, body) values (p_thread, 'admin', v_body) returning id into v_msg;
   update public.chat_threads set last_message = left('Support: '||v_body,120), last_at = now(), unread_user = unread_user + 1, unread_admin = 0 where id = p_thread;
   return v_msg;
 end $$;
@@ -393,16 +393,19 @@ end $$;
 create or replace function public.save_push_sub(p_endpoint text, p_p256dh text, p_auth text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'Admin only'; end if;
+  if auth.uid() is null then raise exception 'Login required'; end if;
+  if length(coalesce(p_endpoint,'')) < 10 or length(p_endpoint) > 1000 or p_endpoint !~ '^https://' then raise exception 'Bad endpoint'; end if;
   insert into public.push_subs(endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
   on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+  delete from public.push_subs where user_id = auth.uid() and endpoint not in (
+    select endpoint from public.push_subs where user_id = auth.uid() order by created_at desc limit 5);
 end $$;
 
 create or replace function public.delete_push_sub(p_endpoint text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'Admin only'; end if;
-  delete from public.push_subs where endpoint = p_endpoint;
+  if auth.uid() is null then raise exception 'Login required'; end if;
+  delete from public.push_subs where endpoint = p_endpoint and (user_id = auth.uid() or public.is_admin());
 end $$;
 
 revoke execute on function public.chat_send(text), public.admin_chat_send(uuid,text), public.chat_mark_read(uuid), public.save_push_sub(text,text,text), public.delete_push_sub(text) from public, anon;
