@@ -83,9 +83,10 @@ const ok=m=>TW.toast(m||'Saved ✓');
 
 /* ===================== DASHBOARD ===================== */
 async function dash(){
- const [o,p,u]=await Promise.all([q(sb.from('orders').select('*,profiles(email,full_name)').order('created_at',{ascending:false}).limit(1000)),q(sb.from('products').select('id,is_active')),q(sb.from('profiles').select('id'))]);
+ const [o,p,ur]=await Promise.all([q(sb.from('orders').select('*,profiles(email,full_name)').order('created_at',{ascending:false}).limit(1000)),q(sb.from('products').select('id,is_active')),sb.from('profiles').select('id,created_at',{count:'exact'}).limit(10000)]);
+ if(ur.error)throw ur.error;const u=ur.data||[],uTotal=ur.count==null?u.length:ur.count,uWeek=u.filter(x=>Date.now()-new Date(x.created_at)<6048e5).length;
  const paid=o.filter(x=>x.status==='paid'),rev=paid.reduce((a,x)=>a+x.total,0),pend=o.filter(x=>x.status==='pending');
- view(T('Dashboard')+'</div><div class="stats">'+[['Revenue',TW.money(rev)],['Paid orders',paid.length],['Pending',pend.length],['Products',p.length],['Users',u.length]].map(x=>`<div class="panel stat"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')+'</div>'
+ view(T('Dashboard')+'</div><div class="stats">'+[['Registered users',uTotal],['New users (7 days)',uWeek],['Revenue',TW.money(rev)],['Paid orders',paid.length],['Pending',pend.length],['Products',p.length]].map(x=>`<div class="panel stat"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')+'</div>'
   +'<h3 style="margin:6px 0 10px">Recent orders</h3><div class="rows">'+(o.slice(0,8).map(ordRow).join('')||'<div class="empty">No orders yet</div>')+'</div>');
  bindOrd();
 }
