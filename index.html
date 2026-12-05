@@ -12,6 +12,17 @@
 .cta2{margin:60px auto 0;max-width:1260px;padding:40px 24px;text-align:center;border-radius:28px;background:var(--card);border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
 .cta2 h2{font-size:30px;color:var(--blue);letter-spacing:-.02em}.cta2 p{color:var(--muted);margin:8px 0 18px}
 .btn-w{background:#fff;border-color:var(--line);box-shadow:0 4px 0 #cdd9ef}
+.subs{max-width:1300px;margin:18px auto 0;padding:0 20px}
+.subs .in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:2px solid #fff;border-radius:28px;padding:16px 22px;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
+.subs .yt{width:54px;height:38px;border-radius:11px;background:linear-gradient(#ef4444,#c81e1e);display:grid;place-items:center;box-shadow:0 4px 10px -2px rgba(220,38,38,.6)}
+.subs .yt:after{content:"";border-left:14px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}
+.subs .num{font-size:34px;font-weight:900;letter-spacing:-.03em;color:var(--blue);line-height:1}
+.subs small{display:block;color:var(--muted);font-weight:700;font-size:12px;margin-top:4px}
+.live[hidden]{display:none}
+.live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12px;color:var(--grn)}
+.live:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 rgba(34,165,89,.6);animation:pl 1.6s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 9px rgba(34,165,89,0)}100%{box-shadow:0 0 0 0 rgba(34,165,89,0)}}
+@media(max-width:820px){.subs{padding:0 14px}.live{margin-left:0}}
 @media(max-width:820px){.hero{grid-template-columns:1fr;padding:0 14px}.cta2{margin:50px 14px 0}}
 </style></head><body>
 <header class="hdr"><a class="logo" href="index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a>
@@ -25,6 +36,7 @@
   <div class="buy"><a class="btn-y" href="store/index.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Shop Now ›</a><a class="btn-y btn-w" href="#courses">Start Learning</a></div></div>
  <div class="vid"><iframe src="https://www.youtube.com/embed/6trwE-6_ijw" title="Tech Window" loading="lazy" allowfullscreen></iframe></div>
 </section>
+<section class="subs"><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <div class="wrap">
  <div class="sec" id="courses"><div><small>Popular Courses</small><h2>Academic Programs</h2></div><a class="all" href="store/index.html?c=Courses">View all →</a></div><div class="grid" id="crs"></div>
  <div class="sec"><div><small>Popular Products</small><h2>Most Selling</h2></div><a class="all" href="store/index.html">View all →</a></div><div class="grid" id="prods"></div>
@@ -48,5 +60,30 @@ const btn='<a class="btn-y"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1
 document.getElementById('crs').innerHTML=P.filter(p=>p.type==='Courses').map(p=>banner(p,btn,go)).join('');
 document.getElementById('prods').innerHTML=P.filter(p=>p.type!=='Courses').sort((a,b)=>b.pop-a.pop).slice(0,8).map(p=>banner(p,btn,go)).join('');
 document.getElementById('tst').innerHTML=T.map(t=>`<div class="t"><div class="st">★★★★★</div><p>“${t[2]}”</p><div class="w"><div class="av">${t[0][0]}</div><div><b>${t[0]}</b><small>${t[1]}</small></div></div></div>`).join('');
+
+/* ===== YouTube live subscriber count =====
+   Fill these 2 values (see README note): API key + channel id OR handle. */
+const TW_YT={apiKey:'',channelId:'',handle:'',refreshMs:60000};
+(function(){
+ const el=document.getElementById('subNum'),live=document.getElementById('subLive');
+ let cur=+localStorage.tw_subs||0;
+ const fmt=n=>n.toLocaleString('en-IN');
+ const show=n=>{el.textContent=fmt(Math.round(n))};
+ function animate(to){const from=cur,t0=performance.now(),d=1200;
+  (function step(t){const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);show(from+(to-from)*e);if(k<1)requestAnimationFrame(step);else cur=to})(t0)}
+ if(cur)show(cur);
+ async function load(){
+  if(!TW_YT.apiKey||!(TW_YT.channelId||TW_YT.handle))return;
+  try{
+   const q=TW_YT.channelId?'id='+TW_YT.channelId:'forHandle='+encodeURIComponent(TW_YT.handle);
+   const r=await fetch('https://www.googleapis.com/youtube/v3/channels?part=statistics&'+q+'&key='+TW_YT.apiKey);
+   const j=await r.json(),st=j.items&&j.items[0]&&j.items[0].statistics;
+   if(!st)throw 0;
+   const n=+st.subscriberCount;localStorage.tw_subs=n;live.hidden=false;animate(n);
+  }catch(e){live.hidden=true}
+ }
+ load();setInterval(load,TW_YT.refreshMs);
+ document.addEventListener('visibilitychange',()=>!document.hidden&&load());
+})();
 document.addEventListener('click',e=>{const c=e.target.closest('[data-href]');if(c)location.href=c.dataset.href});
 </script></body></html>
