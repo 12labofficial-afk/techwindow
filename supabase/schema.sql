@@ -320,3 +320,91 @@ grant  execute on function public.admin_set_secret(text,text) to authenticated;
 grant  execute on function public.admin_secret_status()       to authenticated;
 
 insert into public.site_settings(key,value) values ('razorpay_enabled','0'),('razorpay_key_id','') on conflict (key) do nothing;
+
+-- ---------- Live chat + admin push alerts ----------
+create table if not exists public.chat_threads (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references public.profiles(id) on delete cascade,
+  last_message text default '',
+  last_at timestamptz not null default now(),
+  unread_admin integer not null default 0,
+  unread_user integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  thread_id uuid not null references public.chat_threads(id) on delete cascade,
+  sender text not null check (sender in ('user','admin')),
+  body text not null check (char_length(body) between 1 and 1000),
+  notified boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_messages_thread_idx on public.chat_messages (thread_id, created_at);
+create index if not exists chat_threads_last_idx on public.chat_threads (last_at desc);
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  p256dh text not null, auth text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.chat_threads enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.push_subs enable row level security;
+create policy "chat threads read" on public.chat_threads for select using (user_id = auth.uid() or public.is_admin());
+create policy "chat messages read" on public.chat_messages for select using (
+  exists (select 1 from public.chat_threads t where t.id = thread_id and (t.user_id = auth.uid() or public.is_admin())));
+revoke all on public.push_subs from anon, authenticated;
+
+create or replace function public.chat_send(p_body text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid(); v_body text := left(trim(coalesce(p_body,'')), 1000); v_thread uuid; v_msg uuid;
+begin
+  if v_uid is null then raise exception 'Login required'; end if;
+  if v_body = '' then raise exception 'Empty message'; end if;
+  select id into v_thread from public.chat_threads where user_id = v_uid;
+  if v_thread is null then insert into public.chat_threads(user_id) values (v_uid) returning id into v_thread; end if;
+  if (select count(*) from public.chat_messages where thread_id = v_thread and sender='user' and created_at > now() - interval '1 minute') >= 10 then
+    raise exception 'Too many messages - please wait a minute';
+  end if;
+  insert into public.chat_messages(thread_id, sender, body) values (v_thread, 'user', v_body) returning id into v_msg;
+  update public.chat_threads set last_message = left(v_body,120), last_at = now(), unread_admin = unread_admin + 1 where id = v_thread;
+  return v_msg;
+end $$;
+
+create or replace function public.admin_chat_send(p_thread uuid, p_body text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_body text := left(trim(coalesce(p_body,'')), 1000); v_msg uuid;
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  if v_body = '' then raise exception 'Empty message'; end if;
+  if not exists (select 1 from public.chat_threads where id = p_thread) then raise exception 'Thread not found'; end if;
+  insert into public.chat_messages(thread_id, sender, body, notified) values (p_thread, 'admin', v_body, true) returning id into v_msg;
+  update public.chat_threads set last_message = left('Support: '||v_body,120), last_at = now(), unread_user = unread_user + 1, unread_admin = 0 where id = p_thread;
+  return v_msg;
+end $$;
+
+create or replace function public.chat_mark_read(p_thread uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then update public.chat_threads set unread_admin = 0 where id = p_thread;
+  else update public.chat_threads set unread_user = 0 where id = p_thread and user_id = auth.uid(); end if;
+end $$;
+
+create or replace function public.save_push_sub(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  insert into public.push_subs(endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
+create or replace function public.delete_push_sub(p_endpoint text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  delete from public.push_subs where endpoint = p_endpoint;
+end $$;
+
+revoke execute on function public.chat_send(text), public.admin_chat_send(uuid,text), public.chat_mark_read(uuid), public.save_push_sub(text,text,text), public.delete_push_sub(text) from public, anon;
+grant  execute on function public.chat_send(text), public.admin_chat_send(uuid,text), public.chat_mark_read(uuid), public.save_push_sub(text,text,text), public.delete_push_sub(text) to authenticated;
+alter publication supabase_realtime add table public.chat_messages, public.chat_threads;

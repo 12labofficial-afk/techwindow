@@ -1,4 +1,4 @@
-const V='tw-v2',SHELL=['./','index.html','store/index.html','theme.css','tw.js','seed.js','pwa.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
+const V='tw-v3',SHELL=['./','index.html','store/index.html','theme.css','tw.js','chat.js','seed.js','pwa.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -11,3 +11,16 @@ self.addEventListener('fetch',e=>{
   e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res}).catch(()=>m)));
  }
 });
+
+/* ---- Web Push (admin chat alerts) ---- */
+self.addEventListener('push',e=>{
+ let d={};try{d=e.data.json()}catch(_){d={title:'Tech Window',body:e.data?e.data.text():''}}
+ e.waitUntil((async()=>{
+  const cl=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  if(cl.some(c=>c.visibilityState==='visible'&&c.url.includes('/admin/')))return; // admin is looking at the panel: in-page alert instead
+  await self.registration.showNotification(d.title||'Tech Window',{body:d.body||'',icon:new URL('icons/icon-192.png',self.registration.scope).href,badge:new URL('icons/icon-192.png',self.registration.scope).href,tag:d.tag||'tw',renotify:true,data:{url:d.url||'/admin/#chat'}});
+ })())});
+self.addEventListener('notificationclick',e=>{
+ e.notification.close();
+ const u=new URL(String((e.notification.data&&e.notification.data.url)||'/admin/#chat').replace(/^\//,''),self.registration.scope).href;
+ e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cl=>{const c=cl.find(x=>x.url.includes('/admin/'));if(c){c.focus();if(c.navigate)c.navigate(u);return c}return self.clients.openWindow(u)}))});

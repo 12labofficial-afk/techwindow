@@ -25,3 +25,8 @@
 1. Edge Functions are in `supabase/functions/` — deploy `razorpay` (JWT verification ON) and `razorpay-webhook` (JWT verification **OFF**).
 2. Admin → Settings → Razorpay: paste Key ID, Key Secret, choose a Webhook Secret, tick *Enable*.
 3. Razorpay Dashboard → Settings → Webhooks → add the Webhook URL shown in Admin, same secret, events `payment.captured`, `order.paid`, `refund.processed`.
+
+## Live chat + admin notifications
+- Customers use the **Help** button (bottom-right); admins reply in **Admin → Live Chat** (realtime).
+- Deploy the Edge Function `chat-notify` (JWT verification ON). Then open Admin → Live Chat → **Enable notifications** once per browser/phone: this creates the VAPID keys automatically and subscribes the device.
+- iPhone: add the site to the Home Screen first (iOS 16.4+), then enable notifications inside the installed app.
