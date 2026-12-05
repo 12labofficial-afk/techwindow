@@ -1,0 +1,97 @@
+/* Tech Window core: Supabase client, Google auth, data loaders, orders, shared UI (login/account). */
+(function(){
+const C=window.TW_CONFIG||{},SEED=window.TW_SEED||{products:[],testimonials:[],settings:{}};
+const sb=(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY):null;
+const me=document.currentScript.src,BASE=me.slice(0,me.lastIndexOf('/')+1);
+const TW=window.TW={sb,configured:!!sb,user:null,profile:null,base:BASE,_l:[]};
+const ls={get(k,d){try{return JSON.parse(localStorage['tw_'+k])}catch(e){return d}},set(k,v){try{localStorage['tw_'+k]=JSON.stringify(v)}catch(e){}}};
+
+/* ---------- helpers ---------- */
+TW.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+TW.money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+TW.ytId=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:'')};
+TW.mapProduct=r=>({id:r.id,title:r.title,type:r.category||'General',label:r.label||'',desc:r.description||'',pts:r.points||[],img:r.image_url||'',orig:r.original_price>r.price?r.original_price:r.price,price:r.price,pop:r.popularity||0,isNew:!!r.is_new,active:r.is_active!==false,sort:r.sort_order||0});
+TW.toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(TW.toast.t);TW.toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+
+/* ---------- auth (Google only) ---------- */
+TW.isAdmin=()=>!!TW.profile&&TW.profile.role==='admin';
+TW.onChange=f=>TW._l.push(f);
+async function loadProfile(){
+ if(!sb||!TW.user){TW.profile=null;return}
+ try{const {data}=await sb.from('profiles').select('*').eq('id',TW.user.id).maybeSingle();
+  TW.profile=data||{id:TW.user.id,email:TW.user.email,role:'user',full_name:(TW.user.user_metadata||{}).full_name}}catch(e){TW.profile={id:TW.user.id,email:TW.user.email,role:'user'}}
+}
+TW.ready=(async()=>{
+ if(!sb)return;
+ try{const {data}=await sb.auth.getSession();TW.user=(data.session&&data.session.user)||null;await loadProfile()}catch(e){}
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();TW._l.forEach(f=>f())},0)});
+})();
+TW.signIn=async()=>{
+ if(!sb){TW.toast('Supabase connected nahi hai — config.js me URL & key bharo');return}
+ const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
+ if(error)TW.toast(error.message);
+};
+TW.signOut=async()=>{if(sb)await sb.auth.signOut();TW.user=null;TW.profile=null;TW._l.forEach(f=>f())};
+TW.name=()=>{const p=TW.profile||{},m=(TW.user&&TW.user.user_metadata)||{};return p.full_name||m.full_name||m.name||(TW.user&&TW.user.email)||'User'};
+TW.avatar=()=>{const p=TW.profile||{},m=(TW.user&&TW.user.user_metadata)||{};return p.avatar_url||m.avatar_url||m.picture||''};
+
+/* ---------- data (DB first, cached copy / seed as fallback) ---------- */
+async function load(key,fn,seed){
+ if(!sb)return seed;
+ try{const v=await fn();ls.set(key,v);return v}catch(e){return ls.get(key,seed)}
+}
+TW.products=()=>load('products',async()=>{
+ const {data,error}=await sb.from('products').select('*').eq('is_active',true).order('sort_order').order('popularity',{ascending:false});
+ if(error)throw error;return data.map(TW.mapProduct)},SEED.products);
+TW.testimonials=()=>load('testi',async()=>{
+ const {data,error}=await sb.from('testimonials').select('*').eq('is_active',true).order('sort_order');
+ if(error)throw error;return data.map(r=>({id:r.id,name:r.name,source:r.source,text:r.body}))},SEED.testimonials);
+TW.settings=()=>load('settings',async()=>{
+ const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
+ const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
+
+/* ---------- orders ---------- */
+TW.placeOrder=async ids=>{const {data,error}=await sb.rpc('place_order',{p_ids:ids});if(error)throw error;return data};
+TW.submitRef=async(id,ref)=>{const {error}=await sb.rpc('submit_payment_ref',{p_order:id,p_ref:ref});if(error)throw error};
+TW.myOrders=async()=>{
+ if(!sb||!TW.user)return[];
+ const {data,error}=await sb.from('orders').select('*,order_items(*),payments(*)').eq('user_id',TW.user.id).order('created_at',{ascending:false});
+ if(error)throw error;return data};
+TW.ownedIds=async()=>{
+ if(!sb||!TW.user)return new Set();
+ try{const o=await TW.myOrders(),s=new Set();o.filter(x=>x.status==='paid').forEach(x=>x.order_items.forEach(i=>i.product_id&&s.add(i.product_id)));return s}catch(e){return new Set()}};
+TW.downloads=async()=>{
+ if(!sb||!TW.user)return{};
+ try{const {data}=await sb.from('product_files').select('product_id,url'),m={};(data||[]).forEach(r=>m[r.product_id]=r.url);return m}catch(e){return{}}};
+
+/* ---------- shared UI: login modal + account sheet ---------- */
+const G='<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.5 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-17z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.9 2.3-8.8 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+function modal(html){
+ closeModal();const o=document.createElement('div');o.className='mdl';o.innerHTML='<div class="mdl-c">'+html+'</div>';
+ o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))closeModal()});document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('on'));return o}
+function closeModal(){document.querySelectorAll('.mdl').forEach(m=>m.remove())}
+TW.closeModal=closeModal;
+TW.loginModal=msg=>{
+ const o=modal('<button class="x mdl-x" data-x aria-label="Close">×</button><div class="tw" style="margin:0 auto 12px;width:56px;height:56px;font-size:20px">TW</div><h3>Welcome to Tech Window</h3><p>'+TW.esc(msg||'Login to buy products and see your order history.')+'</p><button class="gbtn" id="twG">'+G+'<span>Continue with Google</span></button><small>Only Google login is available.</small>');
+ o.querySelector('#twG').onclick=()=>TW.signIn()};
+TW.accountMenu=()=>{
+ if(!TW.user)return TW.loginModal();
+ const a=TW.avatar(),adm=TW.isAdmin();
+ const o=modal('<button class="x mdl-x" data-x aria-label="Close">×</button><div class="acc">'+(a?'<img src="'+TW.esc(a)+'" alt="" referrerpolicy="no-referrer">':'<div class="av0">'+TW.esc(TW.name()[0]||'U')+'</div>')+'<h3>'+TW.esc(TW.name())+'</h3><p>'+TW.esc(TW.user.email||'')+'</p></div>'
+  +'<a class="mi" href="'+BASE+'store/index.html?orders=1">📦 My Orders &amp; Downloads</a>'
+  +(adm?'<a class="mi" href="'+BASE+'admin/index.html">⚙️ Admin Panel</a>':'')
+  +'<button class="mi out" id="twOut">Logout</button>');
+ o.querySelector('#twOut').onclick=async()=>{await TW.signOut();closeModal();TW.toast('Logged out')};
+};
+TW.mountAuth=btn=>{
+ if(!btn)return;
+ const paint=()=>{
+  if(!TW.user)btn.innerHTML=G+'<span>Login with Google</span>';
+  else{const a=TW.avatar();btn.innerHTML=(a?'<img src="'+TW.esc(a)+'" alt="" referrerpolicy="no-referrer">':'')+'<span>'+TW.esc(TW.name().split(' ')[0])+'</span>'}
+  btn.classList.toggle('in',!!TW.user)};
+ btn.onclick=()=>TW.accountMenu();paint();TW.ready.then(paint);TW.onChange(paint)};
+document.addEventListener('DOMContentLoaded',()=>{
+ TW.mountAuth(document.getElementById('authBtn'));
+ document.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();TW.accountMenu()}));
+});
+})();

@@ -1,0 +1,233 @@
+-- =====================================================================
+-- Tech Window — Supabase schema
+-- Run this whole file once in: Supabase Dashboard → SQL Editor → New query
+-- Safe to re-run on an empty project. (Re-running creates duplicate seed rows.)
+-- =====================================================================
+create extension if not exists pgcrypto;
+
+-- ---------- profiles (one row per Google user) ----------
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  full_name text,
+  avatar_url text,
+  role text not null default 'user' check (role in ('user','admin')),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin() returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+$$;
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, full_name, avatar_url)
+  values (new.id, new.email,
+          coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name'),
+          coalesce(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture'))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------- catalog ----------
+create table public.products (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default 'General',
+  label text default '',
+  description text default '',
+  points text[] not null default '{}',
+  image_url text default '',
+  original_price integer not null default 0 check (original_price >= 0),
+  price integer not null check (price >= 0),
+  popularity integer not null default 0,
+  is_new boolean not null default false,
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- private download / access link, visible only to admin and to buyers with a PAID order
+create table public.product_files (
+  product_id uuid primary key references public.products(id) on delete cascade,
+  url text not null
+);
+
+create table public.testimonials (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  source text default 'YouTube',
+  body text not null,
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table public.site_settings (
+  key text primary key,
+  value text not null default ''
+);
+
+-- ---------- orders / payments ----------
+create table public.orders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete restrict,
+  total integer not null,
+  status text not null default 'pending' check (status in ('pending','paid','cancelled','refunded')),
+  created_at timestamptz not null default now()
+);
+create table public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  product_id uuid references public.products(id) on delete set null,
+  title text not null,           -- snapshot, so history survives product edits/deletes
+  price integer not null
+);
+create table public.payments (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete restrict,
+  amount integer not null,
+  provider text not null default 'manual',
+  status text not null default 'pending' check (status in ('pending','success','failed','refunded')),
+  txn_ref text default '',
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+create index on public.orders (user_id, created_at desc);
+create index on public.order_items (order_id);
+create index on public.payments (order_id);
+
+-- ---------- Row Level Security ----------
+alter table public.profiles      enable row level security;
+alter table public.products      enable row level security;
+alter table public.product_files enable row level security;
+alter table public.testimonials  enable row level security;
+alter table public.site_settings enable row level security;
+alter table public.orders        enable row level security;
+alter table public.order_items   enable row level security;
+alter table public.payments      enable row level security;
+
+-- profiles: read own (or all if admin). No client-side writes except admin (role changes).
+create policy "profiles read own/admin" on public.profiles for select using (id = auth.uid() or public.is_admin());
+create policy "profiles admin update"   on public.profiles for update using (public.is_admin()) with check (public.is_admin());
+
+-- catalog: public read of active items, admin full control
+create policy "products public read" on public.products for select using (is_active or public.is_admin());
+create policy "products admin write" on public.products for all using (public.is_admin()) with check (public.is_admin());
+
+create policy "files buyer/admin read" on public.product_files for select using (
+  public.is_admin() or exists (
+    select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
+    where oi.product_id = product_files.product_id and o.user_id = auth.uid() and o.status = 'paid')
+);
+create policy "files admin write" on public.product_files for all using (public.is_admin()) with check (public.is_admin());
+
+create policy "testimonials public read" on public.testimonials for select using (is_active or public.is_admin());
+create policy "testimonials admin write" on public.testimonials for all using (public.is_admin()) with check (public.is_admin());
+
+create policy "settings public read" on public.site_settings for select using (true);
+create policy "settings admin write" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
+
+-- orders / items / payments: owner or admin can read; ALL writes go through the functions below
+create policy "orders read own/admin" on public.orders for select using (user_id = auth.uid() or public.is_admin());
+create policy "items read own/admin"  on public.order_items for select using (
+  public.is_admin() or exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
+create policy "payments read own/admin" on public.payments for select using (user_id = auth.uid() or public.is_admin());
+
+-- ---------- order functions (prices are computed on the server, never trusted from the browser) ----------
+create or replace function public.place_order(p_ids uuid[]) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid(); v_total integer; v_order uuid; v_n integer;
+begin
+  if v_uid is null then raise exception 'Login required'; end if;
+  select coalesce(sum(p.price),0), count(*) into v_total, v_n
+  from public.products p
+  where p.id = any(p_ids) and p.is_active
+    and not exists (select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
+                    where oi.product_id = p.id and o.user_id = v_uid and o.status = 'paid');
+  if v_n = 0 then raise exception 'Nothing to order (inactive or already purchased)'; end if;
+  insert into public.orders(user_id, total) values (v_uid, v_total) returning id into v_order;
+  insert into public.order_items(order_id, product_id, title, price)
+    select v_order, p.id, p.title, p.price from public.products p
+    where p.id = any(p_ids) and p.is_active
+      and not exists (select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
+                      where oi.product_id = p.id and o.user_id = v_uid and o.status = 'paid');
+  insert into public.payments(order_id, user_id, amount, provider, status) values (v_order, v_uid, v_total, 'manual', 'pending');
+  return v_order;
+end $$;
+
+create or replace function public.submit_payment_ref(p_order uuid, p_ref text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.payments set txn_ref = left(coalesce(p_ref,''), 120)
+  where order_id = p_order and user_id = auth.uid() and status = 'pending';
+end $$;
+
+create or replace function public.admin_set_order_status(p_order uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  if p_status not in ('pending','paid','cancelled','refunded') then raise exception 'Bad status'; end if;
+  update public.orders set status = p_status where id = p_order;
+  update public.payments set
+    status  = case p_status when 'paid' then 'success' when 'refunded' then 'refunded' when 'cancelled' then 'failed' else 'pending' end,
+    paid_at = case when p_status = 'paid' then now() else null end
+  where order_id = p_order;
+end $$;
+
+grant execute on function public.place_order(uuid[])               to authenticated;
+grant execute on function public.submit_payment_ref(uuid, text)    to authenticated;
+grant execute on function public.admin_set_order_status(uuid, text) to authenticated;
+revoke execute on function public.place_order(uuid[]) from anon;
+
+-- ---------- storage bucket for product images ----------
+insert into storage.buckets (id, name, public) values ('product-images', 'product-images', true) on conflict (id) do nothing;
+create policy "images public read"  on storage.objects for select using (bucket_id = 'product-images');
+create policy "images admin insert" on storage.objects for insert with check (bucket_id = 'product-images' and public.is_admin());
+create policy "images admin update" on storage.objects for update using (bucket_id = 'product-images' and public.is_admin());
+create policy "images admin delete" on storage.objects for delete using (bucket_id = 'product-images' and public.is_admin());
+
+-- ---------- make YOURSELF admin (after you have logged in once with Google) ----------
+-- update public.profiles set role = 'admin' where email = 'YOUR_GMAIL@gmail.com';
+
+-- ===== Seed data (current site content). Edit later from the Admin panel. =====
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Complete 2D Animation Online Course','Courses','Complete','',array['Mobile Based Learning','Step by Step Classes','Chromatoons, SaralToons, AutoDraft AI & More'],'https://techwindow.in/wp-content/uploads/2025/11/20251121_174336-768x430.jpg',1999,999,95,true,0);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('All in One 2D Animation Sample Pack','Sample Pack','All in One','',array['Characters (100+)','Backgrounds (100+)','Props & PNG Materials','Green Screen & Project Files'],'',999,199,90,true,1);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('100+ Premium Shop Backgrounds HD','Backgrounds','100+ Premium','',array['100+ High Quality Backgrounds','2D Animation Ready','Green Screen & Full HD'],'https://techwindow.in/wp-content/uploads/2026/07/0kuM-1024x576.png',999,99,88,false,2);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('100+ Premium City Backgrounds HD','Backgrounds','100+ Premium','',array['100+ High Quality Backgrounds','2D Animation Ready','Green Screen & Full HD'],'https://techwindow.in/wp-content/uploads/2026/07/file_00000000ebdc8211a96634f33f021e08-1024x576.png',999,99,80,false,3);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('100+ Premium Jungle & Caves Backgrounds HD','Backgrounds','100+ Premium','',array['100+ High Quality Backgrounds','2D Animation Ready','Green Screen & Full HD'],'https://techwindow.in/wp-content/uploads/2026/07/GHA-1024x577.png',999,99,70,false,4);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('100+ Premium Royal Backgrounds HD','Backgrounds','100+ Premium','',array['100+ High Quality Backgrounds','2D Animation Ready','Green Screen & Full HD'],'https://techwindow.in/wp-content/uploads/2026/07/file_0000000091548208a6417662c658a8ea-1024x576.png',999,99,66,false,5);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('350+ Premium Horror Backgrounds HD','Backgrounds','350+ Premium','',array['350+ High Quality Backgrounds','2D Animation Ready','Green Screen & Full HD'],'https://techwindow.in/wp-content/uploads/2026/07/Wp-p-1024x540.png',3499,349,75,false,6);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Bablu | Premium Royal Character Pack (4 Poses)','Characters','Bablu | Premium','',array['4 Different Poses','High Quality 2D Character','Transparent PNG + Project File'],'https://techwindow.in/wp-content/uploads/2026/08/20260810_125837-1024x573.jpg',1999,199,85,true,7);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Bansi | Premium Character Pack (4 Poses)','Characters','Bansi | Premium','',array['4 Different Poses','High Quality 2D Character','Transparent PNG + Project File'],'https://techwindow.in/wp-content/uploads/2026/09/IMG_20260913_220117-1024x576.jpg',1999,199,60,true,8);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Banwari Kaka | Premium Character Pack (4 Poses)','Characters','Banwari | Premium','',array['4 Different Poses','High Quality 2D Character','Transparent PNG + Project File'],'https://techwindow.in/wp-content/uploads/2026/08/20260810_125837-1024x573.jpg',1999,199,58,false,9);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Bapan Da | Premium Bengali Character (4 Poses)','Characters','Bapan | Premium','',array['4 Different Poses','High Quality 2D Character','Transparent PNG + Project File'],'https://techwindow.in/wp-content/uploads/2026/09/IMG_20260924_020802-1024x576.jpg',1999,199,55,true,10);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Basanti | Premium Character Pack (4 Poses)','Characters','Basanti | Premium','',array['4 Different Poses','High Quality 2D Character','Transparent PNG + Project File'],'https://techwindow.in/wp-content/uploads/2026/09/aIMG_20260924_020836-1024x576.jpg',1999,199,52,true,11);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('BHOLA | Premium Character Pack (4 Poses)','Characters','Bhola | Premium','',array['4 Different Poses','High Quality 2D Character','Transparent PNG + Project File'],'https://techwindow.in/wp-content/uploads/2026/08/20260808_171110-1024x573.jpg',1999,199,50,false,12);
+insert into public.products(title,category,label,description,points,image_url,original_price,price,popularity,is_new,sort_order) values('Animate CC Complete Course','Courses','Complete','',array['Adobe Animate CC from scratch','Step by Step Classes','Project Files Included'],'https://techwindow.in/wp-content/uploads/2025/11/20251121_171303-768x430.jpg',2999,1499,62,false,13);
+insert into public.testimonials(name,source,body,sort_order) values('Toonix Craft','YouTube','TechWindow ka 2D animation course amazing hai! Simple lessons ki wajah se maine sirf kuch hafton mein apna pehla animation bana liya.',0);
+insert into public.testimonials(name,source,body,sort_order) values('Sunday Toons','YouTube','TechWindow’s 2D animation course is a game changer! The lessons are clear, hands-on, and fun. I created my first animated short in just 3 weeks.',1);
+insert into public.testimonials(name,source,body,sort_order) values('RkR Moral Cartoon','YouTube','I’ve taken many online courses, but TechWindow stands out. The mentors are truly helpful and the content is beginner-friendly yet powerful.',2);
+insert into public.testimonials(name,source,body,sort_order) values('Hiba Moral Story','YouTube','Loved the practical approach of the classes. The course helped me build a solid foundation in animation and storytelling. Highly recommended!',3);
+insert into public.site_settings(key,value) values('hero_video_url','https://youtu.be/6trwE-6_ijw') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('hero_badge','The Animation Zone') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('hero_title','Create **2D Animation** faster with premium assets') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('hero_text','Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI & Adobe Animate.') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('payment_note','Pay via UPI, then paste your transaction / UTR number on your order. Your access unlocks after the admin confirms the payment.') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('upi_id','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('whatsapp','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('yt_channel_id','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('yt_handle','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('yt_api_key','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('social_facebook','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('social_instagram','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('social_youtube','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('social_x','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('social_whatsapp','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('social_telegram','') on conflict (key) do nothing;
+insert into public.site_settings(key,value) values('footer_text','© Tech Window 2025 · The Animation Zone') on conflict (key) do nothing;

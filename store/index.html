@@ -2,7 +2,7 @@
 <title>Tech Window — Store</title><meta name="theme-color" content="#eaf1fc">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../theme.css"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .bar{position:sticky;top:68px;z-index:40;background:rgba(234,241,252,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .srch{display:flex;gap:8px;padding:12px 20px 0;max-width:1440px;margin:auto}
@@ -32,6 +32,7 @@ main{max-width:1440px;margin:auto;padding:6px 20px 90px}
 @media(max-width:820px){.hdr .ib{display:none}.srch{padding:10px 14px 0}main{padding:6px 14px 90px}}
 </style></head><body>
 <header class="hdr"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a><nav><a href="../index.html">Home</a><a href="index.html">Shop</a></nav><div class="sp"></div>
+ <button class="login" id="authBtn">Login with Google</button>
  <button class="ib" id="btnBuys" aria-label="My purchases"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg></button>
  <button class="ib" id="btnCart" aria-label="Cart"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg><span class="cnt" id="cnt" hidden>0</span></button></header>
 <div class="bar"><div class="srch"><div class="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="q" placeholder="Search courses, backgrounds, characters…" autocomplete="off"></div>
@@ -42,61 +43,114 @@ main{max-width:1440px;margin:auto;padding:6px 20px 90px}
 <aside class="sheet bot" id="pSheet"><div class="sh"><span id="pCat"></span><button class="x" data-close>×</button></div><div class="sb pv" id="pBody"></div><div class="sbar" id="pBar"></div></aside>
 <aside class="sheet rt" id="cSheet"><div class="sh">Your Cart<button class="x" data-close>×</button></div><div class="sb" id="cBody"></div><div class="tot" id="cTot"></div><div class="sbar"><button class="btn-y" id="checkout">Checkout ›</button></div></aside>
 <aside class="sheet rt" id="bSheet"><div class="sh">My Purchases<button class="x" data-close>×</button></div><div class="sb" id="bBody"></div></aside>
+<aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
 <div class="toast" id="toast"></div>
-<nav class="bnav" aria-label="Main"><a href="../index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.2 12.2a1 1 0 01-1 .8H6.2a1 1 0 01-1-.8zM8 7a4 4 0 018 0"/></svg><span>Shop</span></a><button id="nCart" aria-label="Cart"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg><span>Cart</span><i class="cnt" id="cnt2" hidden>0</i></button><button id="nBuys"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button></nav>
-<script src="../pwa.js"></script>
+<nav class="bnav" aria-label="Main"><a href="../index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.2 12.2a1 1 0 01-1 .8H6.2a1 1 0 01-1-.8zM8 7a4 4 0 018 0"/></svg><span>Shop</span></a><button id="nCart" aria-label="Cart"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg><span>Cart</span><i class="cnt" id="cnt2" hidden>0</i></button><button id="nBuys"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script><script src="../seed.js"></script><script src="../tw.js"></script><script src="../pwa.js"></script>
 <script>
-const P=[{"id": "p0", "title": "Complete 2D Animation Online Course", "type": "Courses", "orig": 1999, "price": 999, "img": "https://techwindow.in/wp-content/uploads/2025/11/20251121_174336-768x430.jpg", "label": "Complete", "pts": ["Mobile Based Learning", "Step by Step Classes", "Chromatoons, SaralToons, AutoDraft AI & More"], "pop": 95, "isNew": true}, {"id": "p1", "title": "All in One 2D Animation Sample Pack", "type": "Sample Pack", "orig": 999, "price": 199, "img": "", "label": "All in One", "pts": ["Characters (100+)", "Backgrounds (100+)", "Props & PNG Materials", "Green Screen & Project Files"], "pop": 90, "isNew": true}, {"id": "p2", "title": "100+ Premium Shop Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/0kuM-1024x576.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 88, "isNew": false}, {"id": "p3", "title": "100+ Premium City Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/file_00000000ebdc8211a96634f33f021e08-1024x576.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 80, "isNew": false}, {"id": "p4", "title": "100+ Premium Jungle & Caves Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/GHA-1024x577.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 70, "isNew": false}, {"id": "p5", "title": "100+ Premium Royal Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/file_0000000091548208a6417662c658a8ea-1024x576.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 66, "isNew": false}, {"id": "p6", "title": "350+ Premium Horror Backgrounds HD", "type": "Backgrounds", "orig": 3499, "price": 349, "img": "https://techwindow.in/wp-content/uploads/2026/07/Wp-p-1024x540.png", "label": "350+ Premium", "pts": ["350+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 75, "isNew": false}, {"id": "p7", "title": "Bablu | Premium Royal Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/08/20260810_125837-1024x573.jpg", "label": "Bablu | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 85, "isNew": true}, {"id": "p8", "title": "Bansi | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/09/IMG_20260913_220117-1024x576.jpg", "label": "Bansi | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 60, "isNew": true}, {"id": "p9", "title": "Banwari Kaka | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/08/20260810_125837-1024x573.jpg", "label": "Banwari | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 58, "isNew": false}, {"id": "p10", "title": "Bapan Da | Premium Bengali Character (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/09/IMG_20260924_020802-1024x576.jpg", "label": "Bapan | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 55, "isNew": true}, {"id": "p11", "title": "Basanti | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/09/aIMG_20260924_020836-1024x576.jpg", "label": "Basanti | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 52, "isNew": true}, {"id": "p12", "title": "BHOLA | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/08/20260808_171110-1024x573.jpg", "label": "Bhola | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 50, "isNew": false}, {"id": "p13", "title": "Animate CC Complete Course", "type": "Courses", "orig": 2999, "price": 1499, "img": "https://techwindow.in/wp-content/uploads/2025/11/20251121_171303-768x430.jpg", "label": "Complete", "pts": ["Adobe Animate CC from scratch", "Step by Step Classes", "Project Files Included"], "pop": 62, "isNew": false}];
+const E=s=>TW.esc(s);
 const ICON={Courses:'🎓','Sample Pack':'📦',Backgrounds:'🏞️',Characters:'🧑‍🎨'};
-const f=n=>'₹'+n.toLocaleString('en-IN');
-const off=p=>Math.round((1-p.price/p.orig)*100);
-const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]}</span>${p.img?`<img src="${p.img}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const f=n=>TW.money(n);
+const off=p=>p.orig>p.price?Math.round((1-p.price/p.orig)*100):0;
+const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]||'🛍️'}</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
 function banner(p,btn,href){
- return `<article class="bn" data-id="${p.id}" ${href?`data-href="${href}"`:''}>${p.type==='Backgrounds'?`<div class="ribbon">-${off(p)}%<br>OFF</div>`:''}${imgTag(p)}
- <div class="bn-body"><span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${p.label}</span><h3 class="sm">${p.title}</h3>
- <ul class="ck">${p.pts.map(x=>`<li>${x}</li>`).join('')}</ul>
- <div class="buy"><span class="old">${f(p.orig)}</span><span class="now ${p.type==='Courses'?'red':''}">${f(p.price)}</span>${btn}</div></div></article>`}
+ const o=off(p);
+ return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}"`:''}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
+ <div class="bn-body">${p.label?`<span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${E(p.label)}</span>`:''}<h3 class="sm">${E(p.title)}</h3>
+ <ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul>
+ <div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${btn}</div></div></article>`}
 
-
-const CATS=['All','Courses','Sample Pack','Backgrounds','Characters'];
 const CART='<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>';
 const $=s=>document.querySelector(s);
-const qc=new URLSearchParams(location.search).get('c');
-const S={cat:CATS.includes(qc)?qc:'All',q:'',sort:'rec',cart:JSON.parse(localStorage.tw_cart||'[]'),buys:JSON.parse(localStorage.tw_buys||'[]')};
-const save=()=>{localStorage.tw_cart=JSON.stringify(S.cart);localStorage.tw_buys=JSON.stringify(S.buys)};
-const get=id=>P.find(p=>p.id===id),owned=id=>S.buys.some(b=>b.id===id);
-const cardBtn=p=>owned(p.id)?'<button class="btn-y" disabled>✓ Owned</button>':`<button class="btn-y" data-add="${p.id}">${CART}Add ›</button>`;
-function list(){let l=P.filter(p=>(S.cat==='All'||p.type===S.cat)&&(!S.q||(p.title+' '+p.type).toLowerCase().includes(S.q)));
+const qs=new URLSearchParams(location.search);
+const S={cat:qs.get('c')||'All',q:'',sort:'rec',cart:JSON.parse(localStorage.tw_cart||'[]'),P:[],owned:new Set(),files:{},settings:{}};
+const saveCart=()=>localStorage.tw_cart=JSON.stringify(S.cart);
+const get=id=>S.P.find(p=>p.id===id),owned=id=>S.owned.has(id);
+const cardBtn=p=>owned(p.id)?'<button class="btn-y" disabled>✓ Owned</button>':`<button class="btn-y" data-add="${E(p.id)}">${CART}Add ›</button>`;
+function cats(){return ['All',...new Set(S.P.map(p=>p.type))]}
+function list(){let l=S.P.filter(p=>(S.cat==='All'||p.type===S.cat)&&(!S.q||(p.title+' '+p.type).toLowerCase().includes(S.q)));
  if(S.sort==='new')l.sort((a,b)=>(b.isNew-a.isNew)||b.pop-a.pop);else if(S.sort==='lo')l.sort((a,b)=>a.price-b.price);else if(S.sort==='hi')l.sort((a,b)=>b.price-a.price);else l.sort((a,b)=>b.pop-a.pop);return l}
 function render(){
- $('#cats').innerHTML=CATS.map(k=>`<button class="cat ${S.cat===k?'on':''}" data-cat="${k}">${k}</button>`).join('');
+ $('#cats').innerHTML=cats().map(k=>`<button class="cat ${S.cat===k?'on':''}" data-cat="${E(k)}">${E(k)}</button>`).join('');
  const l=list();
- $('#main').innerHTML=`<div class="sec"><div><small style="color:var(--red);font-weight:900;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;display:block">${S.q?'Search':'Store'}</small><h2 style="font-size:26px;letter-spacing:-.02em">${S.q?`${l.length} result${l.length===1?'':'s'} for “${S.q}”`:S.cat==='All'?'All Products':S.cat}</h2></div></div>`+(l.length?`<div class="grid">${l.map(p=>banner(p,cardBtn(p))).join('')}</div>`:'<div class="empty"><b>Nothing found</b>Try another word or category.</div>');
- $('#cnt').hidden=$('#cnt2').hidden=!S.cart.length;$('#cnt').textContent=$('#cnt2').textContent=S.cart.length}
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+ $('#main').innerHTML=`<div class="sec"><div><small style="color:var(--red);font-weight:900;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;display:block">${S.q?'Search':'Store'}</small><h2 style="font-size:26px;letter-spacing:-.02em">${S.q?`${l.length} result${l.length===1?'':'s'} for “${E(S.q)}”`:S.cat==='All'?'All Products':E(S.cat)}</h2></div></div>`+(l.length?`<div class="grid">${l.map(p=>banner(p,cardBtn(p))).join('')}</div>`:'<div class="empty"><b>Nothing found</b>Try another word or category.</div>');
+ const n=S.cart.length;$('#cnt').hidden=$('#cnt2').hidden=!n;$('#cnt').textContent=$('#cnt2').textContent=n}
+const toast=TW.toast;
 const open=id=>{$('#ov').classList.add('on');$(id).classList.add('on')};
 const closeAll=()=>{$('#ov').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'))};
-function add(id){if(owned(id))return toast('You already own this');if(S.cart.includes(id))return toast('Already in cart');S.cart.push(id);save();render();toast('Added to cart ✓')}
-function product(id){const p=get(id);$('#pCat').textContent=p.type;
- $('#pBody').innerHTML=`${imgTag(p)}<span class="lbl y">${p.label}</span><h2>${p.title}</h2><ul class="ck">${p.pts.map(x=>`<li>${x}</li>`).join('')}</ul><div class="buy"><span class="old">${f(p.orig)}</span><span class="now ${p.type==='Courses'?'red':''}">${f(p.price)}</span><span class="lbl r">${off(p)}% OFF</span></div><p>Instant access after purchase. Demo checkout — no real payment.</p>`;
- $('#pBar').innerHTML=owned(id)?'<button class="btn-y" disabled>✓ Purchased</button>':`<button class="btn-y btn-w" data-addonly="${id}">Add to Cart</button><button class="btn-y" data-buy="${id}">${CART}Buy Now ›</button>`;open('#pSheet')}
-function cart(){const it=S.cart.map(get);
- $('#cBody').innerHTML=it.length?it.map(p=>`<div class="ci">${imgTag(p)}<div class="i"><h4>${p.title}</h4><b>${f(p.price)}</b><div><button class="rm" data-rm="${p.id}">Remove</button></div></div></div>`).join(''):'<div class="empty"><b>Cart is empty</b>Add something you like.</div>';
+function add(id){if(owned(id))return toast('You already own this');if(S.cart.includes(id))return toast('Already in cart');S.cart.push(id);saveCart();render();toast('Added to cart ✓')}
+function product(id){const p=get(id);if(!p)return;$('#pCat').textContent=p.type;const o=off(p);
+ $('#pBody').innerHTML=`${imgTag(p)}${p.label?`<span class="lbl y">${E(p.label)}</span>`:''}<h2>${E(p.title)}</h2><ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul><div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${o?`<span class="lbl r">${o}% OFF</span>`:''}</div>${p.desc?`<p>${E(p.desc)}</p>`:''}<p>Access unlocks after payment is confirmed.</p>`;
+ $('#pBar').innerHTML=owned(id)?'<button class="btn-y" disabled>✓ Purchased</button>':`<button class="btn-y btn-w" data-addonly="${E(id)}">Add to Cart</button><button class="btn-y" data-buy="${E(id)}">${CART}Buy Now ›</button>`;open('#pSheet')}
+function cart(){const it=S.cart.map(get).filter(Boolean);
+ $('#cBody').innerHTML=it.length?it.map(p=>`<div class="ci">${imgTag(p)}<div class="i"><h4>${E(p.title)}</h4><b>${f(p.price)}</b><div><button class="rm" data-rm="${E(p.id)}">Remove</button></div></div></div>`).join(''):'<div class="empty"><b>Cart is empty</b>Add something you like.</div>';
  $('#cTot').innerHTML=it.length?`<span>Total</span><span>${f(it.reduce((a,p)=>a+p.price,0))}</span>`:'';$('#checkout').disabled=!it.length;open('#cSheet')}
-function buys(){$('#bBody').innerHTML=S.buys.length?S.buys.map(b=>{const p=get(b.id);return `<div class="ci">${imgTag(p)}<div class="i"><h4>${p.title}</h4><small style="color:var(--muted)">${b.d}</small></div></div>`}).join(''):'<div class="empty"><b>No purchases yet</b>Items you buy will show up here.</div>';open('#bSheet')}
-function buy(ids){const d=new Date().toLocaleDateString();ids.forEach(id=>{if(!owned(id))S.buys.unshift({id,d})});S.cart=S.cart.filter(i=>!ids.includes(i));save();closeAll();render();toast('Purchase complete (demo) ✓')}
-document.addEventListener('click',e=>{const t=e.target;let el;
+
+/* ---------- checkout → order + payment record in DB ---------- */
+async function checkout(ids){
+ ids=ids.filter(id=>get(id)&&!owned(id));
+ if(!ids.length)return toast('Nothing to buy');
+ if(!TW.configured)return toast('Backend (Supabase) abhi connected nahi hai');
+ await TW.ready;
+ if(!TW.user){closeAll();return TW.loginModal('Login with Google to place your order.')}
+ try{
+  $('#checkout').disabled=true;
+  const oid=await TW.placeOrder(ids);
+  S.cart=S.cart.filter(i=>!ids.includes(i));saveCart();render();
+  const [ord]=(await TW.myOrders()).filter(o=>o.id===oid);
+  closeAll();setTimeout(()=>payView(ord),60);
+ }catch(e){toast(e.message||'Order failed')}finally{$('#checkout').disabled=false}
+}
+function payView(o){
+ const st=S.settings,pay=(o.payments||[])[0]||{};
+ const wa=(st.whatsapp||'').replace(/\D/g,'');
+ $('#oBody').innerHTML=`<div style="text-align:center"><div class="stt ${o.status}">${o.status}</div><h3 style="font-size:26px;margin:8px 0;color:var(--blue)">${f(o.total)}</h3><small style="color:var(--muted)">Order #${E(o.id.slice(0,8).toUpperCase())}</small></div>
+ <div class="ci" style="display:block">${(o.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span>${E(i.title)}</span><b>${f(i.price)}</b></div>`).join('')}</div>
+ ${o.status==='pending'?`<p style="margin:14px 0;color:var(--muted)">${E(st.payment_note||'')}</p>
+ ${st.upi_id?`<div class="fld"><label>Pay to UPI ID</label><input readonly value="${E(st.upi_id)}" onclick="this.select()"></div>`:''}
+ <div class="fld"><label>Transaction / UTR number</label><input id="refIn" placeholder="e.g. 4123 4567 8901" value="${E(pay.txn_ref||'')}"></div>
+ <button class="btn-y" id="refBtn" data-ref="${E(o.id)}" style="width:100%;justify-content:center">Submit payment details</button>
+ ${wa?`<a class="btn-y btn-w" style="width:100%;justify-content:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hi, I paid for order #'+o.id.slice(0,8).toUpperCase()+' ('+f(o.total)+')')}">Send screenshot on WhatsApp</a>`:''}`:''}
+ ${o.status==='paid'?'<p style="margin:14px 0;color:var(--grn);font-weight:800">Payment confirmed ✓ — your access is unlocked in My Orders.</p>':''}`;
+ open('#oSheet')}
+async function orders(){
+ if(!TW.configured)return toast('Backend (Supabase) abhi connected nahi hai');
+ await TW.ready;
+ if(!TW.user)return TW.loginModal('Login to see your orders and downloads.');
+ $('#bBody').innerHTML='<div class="empty">Loading…</div>';open('#bSheet');
+ try{
+  const o=await TW.myOrders();S.files=await TW.downloads();S.cur=o;
+  $('#bBody').innerHTML=o.length?o.map(x=>`<div class="ci" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Order #${E(x.id.slice(0,8).toUpperCase())}</b><span class="stt ${x.status}">${x.status}</span></div>
+   <small style="color:var(--muted)">${new Date(x.created_at).toLocaleString()} · ${f(x.total)}${x.payments&&x.payments[0]&&x.payments[0].txn_ref?' · Ref: '+E(x.payments[0].txn_ref):''}</small>
+   ${(x.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><span>${E(i.title)}</span>${x.status==='paid'&&S.files[i.product_id]?`<a class="btn-y" style="height:32px;font-size:13px" target="_blank" rel="noopener" href="${E(S.files[i.product_id])}">Open ›</a>`:`<b>${f(i.price)}</b>`}</div>`).join('')}
+   ${x.status==='pending'?`<button class="btn-y" style="margin-top:8px;height:36px;font-size:13px" data-pay="${E(x.id)}">Complete payment</button>`:''}</div>`).join(''):'<div class="empty"><b>No orders yet</b>Items you buy will show up here.</div>';
+ }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load orders</b>'+E(e.message||'')+'</div>'}
+}
+document.addEventListener('click',async e=>{const t=e.target;let el;
  if(el=t.closest('[data-add]')){e.stopPropagation();return add(el.dataset.add)}
  if(el=t.closest('[data-addonly]'))return add(el.dataset.addonly);
- if(el=t.closest('[data-buy]'))return buy([el.dataset.buy]);
- if(el=t.closest('[data-rm]')){S.cart=S.cart.filter(i=>i!==el.dataset.rm);save();render();return cart()}
+ if(el=t.closest('[data-buy]')){closeAll();return checkout([el.dataset.buy])}
+ if(el=t.closest('[data-rm]')){S.cart=S.cart.filter(i=>i!==el.dataset.rm);saveCart();render();return cart()}
  if(el=t.closest('[data-cat]')){S.cat=el.dataset.cat;return render()}
+ if(el=t.closest('[data-pay]')){const o=(S.cur||[]).find(x=>x.id===el.dataset.pay);closeAll();return o&&payView(o)}
+ if(el=t.closest('[data-ref]')){const v=$('#refIn').value.trim();if(!v)return toast('Enter transaction / UTR number');try{await TW.submitRef(el.dataset.ref,v);toast('Submitted ✓ — admin will confirm soon');closeAll()}catch(err){toast(err.message)}return}
  if(t.closest('[data-close]')||t.id==='ov')return closeAll();
- if(t.closest('#btnCart,#nCart'))return cart();if(t.closest('#btnBuys,#nBuys'))return buys();
- if(t.id==='checkout')return buy([...S.cart]);
+ if(t.closest('#btnCart,#nCart'))return cart();
+ if(t.closest('#btnBuys,#nBuys'))return orders();
+ if(t.id==='checkout')return checkout([...S.cart]);
  if(el=t.closest('.bn[data-id]'))return product(el.dataset.id)});
 $('#q').addEventListener('input',e=>{S.q=e.target.value.trim().toLowerCase();render()});
 $('#sort').addEventListener('change',e=>{S.sort=e.target.value;render()});
 document.addEventListener('keydown',e=>e.key==='Escape'&&closeAll());
-render();
+async function refreshOwned(){S.owned=await TW.ownedIds();render()}
+(async()=>{
+ const [st,pr]=await Promise.all([TW.settings(),TW.products()]);
+ S.settings=st;S.P=pr;S.cart=S.cart.filter(id=>pr.some(p=>p.id===id));
+ if(!cats().includes(S.cat))S.cat='All';
+ render();
+ await TW.ready;await refreshOwned();
+ if(qs.get('orders'))orders();
+})();
+TW.onChange(refreshOwned);
 </script></body></html>

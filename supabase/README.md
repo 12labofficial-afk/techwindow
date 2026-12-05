@@ -1,0 +1,22 @@
+# Tech Window — Supabase setup (10 minutes)
+
+1. **Create project** at https://supabase.com → New project.
+2. **SQL Editor → New query** → paste all of `supabase/schema.sql` → Run.
+   (Creates tables, security rules (RLS), order functions, image bucket and your current products/reviews/settings.)
+3. **Google login:** Supabase → Authentication → Providers → Google → enable.
+   - In Google Cloud Console create an *OAuth client (Web)*; set its **Authorized redirect URI** to the URL shown in the Supabase Google provider page.
+   - Paste the Google Client ID + Secret into Supabase.
+   - Authentication → URL Configuration → set **Site URL** to your website URL and add it (plus `http://localhost:*` if testing) to **Redirect URLs**.
+   - Authentication → Providers → **Email: turn OFF** (so nobody can sign up with email/password).
+4. **Connect the site:** open `config.js`, fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Project Settings → API).
+   Never use the `service_role` key here.
+5. **Make yourself admin:** open the site, click *Login with Google* once, then in SQL Editor run
+   `update public.profiles set role = 'admin' where email = 'YOUR_GMAIL@gmail.com';`
+   Now `/admin/` works for you. Other admins can be added from Admin → Users.
+
+## How it works
+- **Products, reviews, YouTube video link, payment text, social links** are all edited in `/admin/` — nothing is hard-coded any more
+  (`seed.js` is only a fallback copy shown if Supabase is unreachable).
+- **Orders:** the buyer's browser calls `place_order()`; the *server* recomputes prices. Each order creates an `orders`, `order_items` and `payments` row.
+- **Payments:** currently manual UPI — buyer pays, submits the UTR number, admin presses **Mark paid** in Admin → Orders; that unlocks the product's private link in the buyer's *My Orders*.
+  An automatic gateway (Razorpay etc.) needs its own secret keys and a server function — can be added later.

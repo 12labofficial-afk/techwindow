@@ -3,7 +3,7 @@
 <meta name="description" content="Premium 2D animation courses, backgrounds, characters and sample packs by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
@@ -28,66 +28,85 @@
 @media(max-width:820px){.hero{grid-template-columns:1fr;padding:0 14px}.cta2{margin:50px 14px 0}}
 </style></head><body>
 <header class="hdr"><a class="logo" href="index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a>
- <nav><a href="index.html">Home</a><a href="store/index.html">Shop</a><a href="store/index.html?c=Characters">Characters</a><a href="store/index.html?c=Sample%20Pack">Sample Pack</a><a href="#courses">Courses</a></nav><div class="sp"></div>
- <a class="login" href="https://techwindow.in/my-account/">Login / Register</a></header>
-<div class="cats"><a class="cat" href="store/index.html?c=Courses">2d Animation</a><a class="cat" href="store/index.html?c=Backgrounds">Green Screen</a><a class="cat" href="store/index.html?c=Courses">Adobe Animate CC</a><a class="cat" href="store/index.html?c=Courses">AutoDraft Ai</a><a class="cat" href="store/index.html?c=Characters">Character</a><a class="cat" href="store/index.html?c=Courses">Chromatoon</a><a class="cat" href="store/index.html?c=Sample%20Pack">Sample Pack</a><a class="cat" href="store/index.html?c=Courses">SaralToons</a></div>
+ <nav><a href="index.html">Home</a><a href="store/index.html">Shop</a><a href="#courses">Courses</a><a href="store/index.html?orders=1">My Orders</a></nav><div class="sp"></div>
+ <button class="login" id="authBtn">Login with Google</button></header>
+<div class="cats" id="chips"></div>
 <section class="hero">
- <div class="bn"><span class="lbl y">The Animation Zone</span>
-  <h1 class="bigtitle">Create <em>2D Animation</em> faster with premium assets</h1>
-  <p class="lead">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
+ <div class="bn"><span class="lbl y" id="hBadge">The Animation Zone</span>
+  <h1 class="bigtitle" id="hTitle">Create <em>2D Animation</em> faster with premium assets</h1>
+  <p class="lead" id="hText">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
   <div class="buy"><a class="btn-y" href="store/index.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Shop Now ›</a><a class="btn-y btn-w" href="#courses">Start Learning</a></div></div>
- <div class="vid"><iframe src="https://www.youtube.com/embed/6trwE-6_ijw" title="Tech Window" loading="lazy" allowfullscreen></iframe></div>
+ <div class="vid"><iframe id="heroVid" title="Tech Window" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
 </section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <div class="wrap">
- <div class="sec" id="courses"><div><small>Popular Courses</small><h2>Academic Programs</h2></div><a class="all" href="store/index.html?c=Courses">View all →</a></div><div class="grid" id="crs"></div>
+ <div class="sec" id="courses" hidden><div><small>Popular Courses</small><h2>Academic Programs</h2></div><a class="all" href="store/index.html?c=Courses">View all →</a></div><div class="grid" id="crs" hidden></div>
  <div class="sec"><div><small>Popular Products</small><h2>Most Selling</h2></div><a class="all" href="store/index.html">View all →</a></div><div class="grid" id="prods"></div>
- <div class="sec"><div><small>Testimonials</small><h2>What Our Students Say</h2></div></div><div class="tests" id="tst"></div>
+ <div class="sec" hidden><div><small>Testimonials</small><h2>What Our Students Say</h2></div></div><div class="tests" id="tst"></div>
 </div>
 <section class="cta2"><h2>Ready to start animating?</h2><p>Grab premium assets or join a free demo class today.</p><a class="btn-y" href="store/index.html" style="display:inline-flex"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Browse the Store ›</a></section>
-<footer><div class="soc"><a href="#">Facebook</a><a href="#">X</a><a href="#">Instagram</a><a href="#">YouTube</a><a href="#">WhatsApp</a><a href="#">Telegram</a></div>© Tech Window 2025 · The Animation Zone</footer>
-<nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="store/index.html"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.2 12.2a1 1 0 01-1 .8H6.2a1 1 0 01-1-.8zM8 7a4 4 0 018 0"/></svg><span>Shop</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><a href="store/index.html?c=Characters"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Packs</span></a><a href="https://techwindow.in/my-account/"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></a></nav>
-<script src="pwa.js"></script>
+<footer><div class="soc" id="soc"></div><span id="fText">© Tech Window 2025 · The Animation Zone</span></footer>
+<nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="store/index.html"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.2 12.2a1 1 0 01-1 .8H6.2a1 1 0 01-1-.8zM8 7a4 4 0 018 0"/></svg><span>Shop</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><a href="store/index.html?orders=1"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></a><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script><script src="seed.js"></script><script src="tw.js"></script><script src="pwa.js"></script>
 <script>
-const P=[{"id": "p0", "title": "Complete 2D Animation Online Course", "type": "Courses", "orig": 1999, "price": 999, "img": "https://techwindow.in/wp-content/uploads/2025/11/20251121_174336-768x430.jpg", "label": "Complete", "pts": ["Mobile Based Learning", "Step by Step Classes", "Chromatoons, SaralToons, AutoDraft AI & More"], "pop": 95, "isNew": true}, {"id": "p1", "title": "All in One 2D Animation Sample Pack", "type": "Sample Pack", "orig": 999, "price": 199, "img": "", "label": "All in One", "pts": ["Characters (100+)", "Backgrounds (100+)", "Props & PNG Materials", "Green Screen & Project Files"], "pop": 90, "isNew": true}, {"id": "p2", "title": "100+ Premium Shop Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/0kuM-1024x576.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 88, "isNew": false}, {"id": "p3", "title": "100+ Premium City Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/file_00000000ebdc8211a96634f33f021e08-1024x576.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 80, "isNew": false}, {"id": "p4", "title": "100+ Premium Jungle & Caves Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/GHA-1024x577.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 70, "isNew": false}, {"id": "p5", "title": "100+ Premium Royal Backgrounds HD", "type": "Backgrounds", "orig": 999, "price": 99, "img": "https://techwindow.in/wp-content/uploads/2026/07/file_0000000091548208a6417662c658a8ea-1024x576.png", "label": "100+ Premium", "pts": ["100+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 66, "isNew": false}, {"id": "p6", "title": "350+ Premium Horror Backgrounds HD", "type": "Backgrounds", "orig": 3499, "price": 349, "img": "https://techwindow.in/wp-content/uploads/2026/07/Wp-p-1024x540.png", "label": "350+ Premium", "pts": ["350+ High Quality Backgrounds", "2D Animation Ready", "Green Screen & Full HD"], "pop": 75, "isNew": false}, {"id": "p7", "title": "Bablu | Premium Royal Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/08/20260810_125837-1024x573.jpg", "label": "Bablu | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 85, "isNew": true}, {"id": "p8", "title": "Bansi | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/09/IMG_20260913_220117-1024x576.jpg", "label": "Bansi | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 60, "isNew": true}, {"id": "p9", "title": "Banwari Kaka | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/08/20260810_125837-1024x573.jpg", "label": "Banwari | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 58, "isNew": false}, {"id": "p10", "title": "Bapan Da | Premium Bengali Character (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/09/IMG_20260924_020802-1024x576.jpg", "label": "Bapan | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 55, "isNew": true}, {"id": "p11", "title": "Basanti | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/09/aIMG_20260924_020836-1024x576.jpg", "label": "Basanti | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 52, "isNew": true}, {"id": "p12", "title": "BHOLA | Premium Character Pack (4 Poses)", "type": "Characters", "orig": 1999, "price": 199, "img": "https://techwindow.in/wp-content/uploads/2026/08/20260808_171110-1024x573.jpg", "label": "Bhola | Premium", "pts": ["4 Different Poses", "High Quality 2D Character", "Transparent PNG + Project File"], "pop": 50, "isNew": false}, {"id": "p13", "title": "Animate CC Complete Course", "type": "Courses", "orig": 2999, "price": 1499, "img": "https://techwindow.in/wp-content/uploads/2025/11/20251121_171303-768x430.jpg", "label": "Complete", "pts": ["Adobe Animate CC from scratch", "Step by Step Classes", "Project Files Included"], "pop": 62, "isNew": false}],T=[["Toonix Craft", "YouTube", "TechWindow ka 2D animation course amazing hai! Simple lessons ki wajah se maine sirf kuch hafton mein apna pehla animation bana liya."], ["Sunday Toons", "YouTube", "TechWindow’s 2D animation course is a game changer! The lessons are clear, hands-on, and fun. I created my first animated short in just 3 weeks."], ["RkR Moral Cartoon", "YouTube", "I’ve taken many online courses, but TechWindow stands out. The mentors are truly helpful and the content is beginner-friendly yet powerful."], ["Hiba Moral Story", "YouTube", "Loved the practical approach of the classes. The course helped me build a solid foundation in animation and storytelling. Highly recommended!"]];
+const E=s=>TW.esc(s);
 const ICON={Courses:'🎓','Sample Pack':'📦',Backgrounds:'🏞️',Characters:'🧑‍🎨'};
-const f=n=>'₹'+n.toLocaleString('en-IN');
-const off=p=>Math.round((1-p.price/p.orig)*100);
-const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]}</span>${p.img?`<img src="${p.img}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const f=n=>TW.money(n);
+const off=p=>p.orig>p.price?Math.round((1-p.price/p.orig)*100):0;
+const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]||'🛍️'}</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
 function banner(p,btn,href){
- return `<article class="bn" data-id="${p.id}" ${href?`data-href="${href}"`:''}>${p.type==='Backgrounds'?`<div class="ribbon">-${off(p)}%<br>OFF</div>`:''}${imgTag(p)}
- <div class="bn-body"><span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${p.label}</span><h3 class="sm">${p.title}</h3>
- <ul class="ck">${p.pts.map(x=>`<li>${x}</li>`).join('')}</ul>
- <div class="buy"><span class="old">${f(p.orig)}</span><span class="now ${p.type==='Courses'?'red':''}">${f(p.price)}</span>${btn}</div></div></article>`}
+ const o=off(p);
+ return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}"`:''}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
+ <div class="bn-body">${p.label?`<span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${E(p.label)}</span>`:''}<h3 class="sm">${E(p.title)}</h3>
+ <ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul>
+ <div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${btn}</div></div></article>`}
 
+const $=s=>document.querySelector(s);
 const btn='<a class="btn-y"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Buy Now ›</a>',go='store/index.html';
-document.getElementById('crs').innerHTML=P.filter(p=>p.type==='Courses').map(p=>banner(p,btn,go)).join('');
-document.getElementById('prods').innerHTML=P.filter(p=>p.type!=='Courses').sort((a,b)=>b.pop-a.pop).slice(0,8).map(p=>banner(p,btn,go)).join('');
-document.getElementById('tst').innerHTML=T.map(t=>`<div class="t"><div class="st">★★★★★</div><p>“${t[2]}”</p><div class="w"><div class="av">${t[0][0]}</div><div><b>${t[0]}</b><small>${t[1]}</small></div></div></div>`).join('');
-
-/* ===== YouTube live subscriber count =====
-   Fill these 2 values (see README note): API key + channel id OR handle. */
-const TW_YT={apiKey:'',channelId:'',handle:'',refreshMs:60000};
-(function(){
- const el=document.getElementById('subNum'),live=document.getElementById('subLive');
- let cur=+localStorage.tw_subs||0;
- const fmt=n=>n.toLocaleString('en-IN');
- const show=n=>{document.getElementById('subsBox').hidden=false;el.textContent=fmt(Math.round(n))};
- function animate(to){const from=cur,t0=performance.now(),d=1200;
-  (function step(t){const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);show(from+(to-from)*e);if(k<1)requestAnimationFrame(step);else cur=to})(t0)}
+let P=[];
+function renderProducts(){
+ const cs=P.filter(p=>p.type==='Courses'),rest=P.filter(p=>p.type!=='Courses').sort((a,b)=>b.pop-a.pop).slice(0,8);
+ $('#courses').hidden=$('#crs').hidden=!cs.length;
+ $('#crs').innerHTML=cs.map(p=>banner(p,btn,go)).join('');
+ $('#prods').innerHTML=rest.length?rest.map(p=>banner(p,btn,go)).join(''):'<div class="empty"><b>No products yet</b>Check back soon.</div>';
+ const cats=[...new Set(P.map(p=>p.type))];
+ $('#chips').innerHTML=cats.map(c=>`<a class="cat" href="store/index.html?c=${encodeURIComponent(c)}">${E(c)}</a>`).join('');
+}
+function renderSettings(S){
+ const id=TW.ytId(S.hero_video_url);
+ if(id)$('#heroVid').src='https://www.youtube.com/embed/'+id;else $('.vid').style.display='none';
+ $('#hBadge').textContent=S.hero_badge||'';$('#hBadge').style.display=S.hero_badge?'':'none';
+ $('#hTitle').innerHTML=E(S.hero_title||'').replace(/\*\*(.+?)\*\*/g,'<em>$1</em>');
+ $('#hText').textContent=S.hero_text||'';
+ $('#fText').textContent=S.footer_text||'';
+ const soc=[['facebook','Facebook'],['instagram','Instagram'],['youtube','YouTube'],['x','X'],['whatsapp','WhatsApp'],['telegram','Telegram']];
+ $('#soc').innerHTML=soc.filter(x=>S['social_'+x[0]]).map(x=>`<a href="${E(S['social_'+x[0]])}" target="_blank" rel="noopener">${x[1]}</a>`).join('');
+ if(S.yt_channel_id||S.yt_handle)subs(S);
+ if(S.yt_handle||S.yt_channel_id)$('#subBtn').href=S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):'https://www.youtube.com/channel/'+S.yt_channel_id;
+}
+function renderTesti(T){
+ $('#tst').innerHTML=T.map(t=>`<div class="t"><div class="st">★★★★★</div><p>“${E(t.text)}”</p><div class="w"><div class="av">${E((t.name||'?')[0])}</div><div><b>${E(t.name)}</b><small>${E(t.source)}</small></div></div></div>`).join('');
+ $('#tst').previousElementSibling.hidden=!T.length;
+}
+/* live YouTube subscriber count (key + channel come from Admin → Settings) */
+function subs(S){
+ const el=$('#subNum');let cur=+localStorage.tw_subs||0;
+ const show=n=>{$('#subsBox').hidden=false;el.textContent=Math.round(n).toLocaleString('en-IN')};
+ function animate(to){const from=cur,t0=performance.now();(function step(t){const k=Math.min(1,(t-t0)/1200),e=1-Math.pow(1-k,3);show(from+(to-from)*e);if(k<1)requestAnimationFrame(step);else cur=to})(t0)}
  if(cur)show(cur);
  async function load(){
-  if(!TW_YT.apiKey||!(TW_YT.channelId||TW_YT.handle))return;
-  try{
-   const q=TW_YT.channelId?'id='+TW_YT.channelId:'forHandle='+encodeURIComponent(TW_YT.handle);
-   const r=await fetch('https://www.googleapis.com/youtube/v3/channels?part=statistics&'+q+'&key='+TW_YT.apiKey);
-   const j=await r.json(),st=j.items&&j.items[0]&&j.items[0].statistics;
-   if(!st)throw 0;
-   const n=+st.subscriberCount;localStorage.tw_subs=n;live.hidden=false;animate(n);
-  }catch(e){live.hidden=true}
- }
- load();setInterval(load,TW_YT.refreshMs);
+  if(!S.yt_api_key||!(S.yt_channel_id||S.yt_handle))return;
+  try{const q=S.yt_channel_id?'id='+encodeURIComponent(S.yt_channel_id):'forHandle='+encodeURIComponent(S.yt_handle);
+   const j=await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=statistics&'+q+'&key='+encodeURIComponent(S.yt_api_key))).json();
+   const st=j.items&&j.items[0]&&j.items[0].statistics;if(!st)throw 0;
+   const n=+st.subscriberCount;localStorage.tw_subs=n;$('#subLive').hidden=false;animate(n)}catch(e){$('#subLive').hidden=true}}
+ load();if(!subs.t)subs.t=setInterval(load,60000);
  document.addEventListener('visibilitychange',()=>!document.hidden&&load());
+}
+(async()=>{
+ const [S,pr,T]=await Promise.all([TW.settings(),TW.products(),TW.testimonials()]);
+ P=pr;renderSettings(S);renderProducts();renderTesti(T);
 })();
 document.addEventListener('click',e=>{const c=e.target.closest('[data-href]');if(c)location.href=c.dataset.href});
 </script></body></html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icons/icon-192.png"><link rel="stylesheet" href="../theme.css">
+<style>
+body{padding-bottom:0}
+.ad{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:rgba(255,255,255,.9);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:6px}
+.side .logo{margin-bottom:14px}
+.tab{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:13px;font-weight:800;color:var(--muted);text-align:left;width:100%}
+.tab:hover{background:#e6eeff;color:var(--blue)}.tab.on{background:var(--blue);color:#fff;box-shadow:0 6px 14px -6px rgba(29,78,216,.6)}
+.main{padding:22px;min-width:0;max-width:1200px;width:100%}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.top h1{font-size:26px;letter-spacing:-.02em}.top .sp{flex:1}
+.panel{background:var(--card);border:2px solid #fff;border-radius:22px;box-shadow:0 8px 24px -10px rgba(37,99,235,.3),0 0 0 1px var(--line);padding:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat b{display:block;font-size:26px;color:var(--blue);letter-spacing:-.02em}.stat span{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px}
+.row .th{width:64px;height:48px;border-radius:10px;background:linear-gradient(180deg,#8ec5ff,#cfe9ff);overflow:hidden}.row .th img{width:100%;height:100%;object-fit:cover}
+.row h4{font-size:14.5px;line-height:1.25}.row small{color:var(--muted)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.b{height:34px;padding:0 13px;border-radius:10px;background:#fff;border:1px solid var(--line);font-weight:800;font-size:13px}
+.b:hover{border-color:var(--blue2);color:var(--blue)}.b.p{background:var(--blue);color:#fff;border-color:var(--blue)}.b.d{color:var(--red)}.b.d:hover{border-color:var(--red);color:var(--red)}.b.g{background:#d9f5e5;color:#157a40;border-color:#bfe9d0}
+.off{opacity:.5}
+.ord{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:6px}
+.ord .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.gate{min-height:100vh;display:grid;place-items:center;padding:20px;text-align:center}
+.gate .panel{max-width:440px}.gate h2{color:var(--blue);margin:10px 0 6px}.gate p{color:var(--muted);margin-bottom:16px}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.form2 .full{grid-column:1/-1}
+.sheet{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:rgba(16,33,63,.5);backdrop-filter:blur(4px);padding:14px}
+.sheet.on{display:grid;transform:none}
+.sheet .box{background:#f5f8ff;border-radius:24px;width:min(720px,100%);max-height:94dvh;overflow:auto;padding:18px;box-shadow:0 24px 70px -16px rgba(16,33,63,.5)}
+.sheet .box>h3{color:var(--blue);font-size:20px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.prev{width:100%;aspect-ratio:16/9;border-radius:14px;background:#dbe7fb center/cover no-repeat;margin-bottom:8px}
+.sw{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 12px}.sw label{display:flex;gap:8px;align-items:center;font-weight:700}.sw input{width:18px;height:18px}
+.help{color:var(--muted);font-size:12.5px;margin:-4px 0 12px}
+.mnav{display:none}
+@media(max-width:820px){
+ .ad{grid-template-columns:1fr}.side{display:none}.main{padding:14px 14px 90px}
+ .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--sab));overflow-x:auto}
+ .mnav button{flex:1;min-width:64px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:800;color:var(--muted);padding:4px}.mnav .on{color:var(--blue)}.mnav i{font-style:normal;font-size:20px}
+ .row{grid-template-columns:56px 1fr}.row .acts{grid-column:1/-1;justify-content:flex-start}
+ .form2{grid-template-columns:1fr}.top h1{font-size:22px}
+}
+</style></head><body>
+<div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script><script src="../seed.js"></script><script src="../tw.js"></script>
+<script>
+const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
+const TABS=[['dash','📊','Dashboard'],['products','🛍️','Products'],['orders','🧾','Orders'],['testi','💬','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+let tab=location.hash.slice(1)||'dash',cache={};
+const root=$('#root');
+const errMsg=e=>(e&&e.message)||String(e);
+async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
+
+function gate(title,msg,btn){
+ root.innerHTML=`<div class="gate"><div class="panel"><div class="tw" style="margin:0 auto;width:56px;height:56px;font-size:20px">TW</div><h2>${title}</h2><p>${msg}</p>${btn||''}</div></div>`;
+ const b=$('#gBtn');if(b)b.onclick=()=>TW.signIn();const o=$('#gOut');if(o)o.onclick=()=>TW.signOut();
+}
+async function start(){
+ if(!TW.configured)return gate('Supabase not connected','Open <b>config.js</b> and fill <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>, then reload. See <b>supabase/README</b> steps.');
+ await TW.ready;
+ if(!TW.user)return gate('Admin login','Sign in with the Google account that has admin access.','<button class="gbtn" id="gBtn">Continue with Google</button>');
+ if(!TW.isAdmin())return gate('Access denied',`${E(TW.user.email)} is not an admin. Run the “make yourself admin” SQL line in Supabase for this email.`,'<button class="b" id="gOut">Logout</button> <a class="b" href="../index.html" style="display:inline-flex;align-items:center">Back to site</a>');
+ shell();go(tab);
+}
+function shell(){
+ const side=TABS.map(t=>`<button class="tab" data-t="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('');
+ const mn=TABS.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
+ root.innerHTML=`<div class="ad"><aside class="side"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a>${side}<div style="flex:1"></div><a class="tab" href="../index.html">🌐 View site</a><button class="tab" id="lo">🚪 Logout</button></aside><main class="main" id="view"></main></div><nav class="mnav">${mn}</nav><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
+ $('#lo').onclick=()=>TW.signOut().then(()=>location.reload());
+ $('#sh').addEventListener('mousedown',e=>{if(e.target.id==='sh')closeSheet()});
+}
+function go(t){tab=t;location.hash=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#view').innerHTML='<div class="empty">Loading…</div>';VIEWS[t]().catch(e=>{$('#view').innerHTML='<div class="empty"><b>Error</b>'+E(errMsg(e))+'</div>'})}
+const view=h=>$('#view').innerHTML=h;
+function openSheet(h){$('#shb').innerHTML=h;$('#sh').classList.add('on')}
+function closeSheet(){$('#sh').classList.remove('on')}
+const T=t=>`<div class="top"><h1>${t}</h1><div class="sp"></div>`;
+const ok=m=>TW.toast(m||'Saved ✓');
+
+/* ===================== DASHBOARD ===================== */
+async function dash(){
+ const [o,p,u]=await Promise.all([q(sb.from('orders').select('*,profiles(email,full_name)').order('created_at',{ascending:false}).limit(1000)),q(sb.from('products').select('id,is_active')),q(sb.from('profiles').select('id'))]);
+ const paid=o.filter(x=>x.status==='paid'),rev=paid.reduce((a,x)=>a+x.total,0),pend=o.filter(x=>x.status==='pending');
+ view(T('Dashboard')+'</div><div class="stats">'+[['Revenue',TW.money(rev)],['Paid orders',paid.length],['Pending',pend.length],['Products',p.length],['Users',u.length]].map(x=>`<div class="panel stat"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')+'</div>'
+  +'<h3 style="margin:6px 0 10px">Recent orders</h3><div class="rows">'+(o.slice(0,8).map(ordRow).join('')||'<div class="empty">No orders yet</div>')+'</div>');
+ bindOrd();
+}
+/* ===================== PRODUCTS ===================== */
+async function products(){
+ const d=await q(sb.from('products').select('*').order('sort_order').order('created_at',{ascending:false}));cache.products=d;
+ view(T('Products')+'<button class="b p" id="add">+ Add product</button></div><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${E(p.category)} · ${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts"><button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No products</b>Add your first product.</div>')+'</div>');
+ $('#add').onclick=()=>prodForm();
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>prodForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const p=d.find(x=>x.id===b.dataset.v);await q(sb.from('products').update({is_active:!p.is_active}).eq('id',p.id));ok();products()});
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const p=d.find(x=>x.id===b.dataset.d);if(!confirm('Delete “'+p.title+'” permanently?\nPast orders keep their history.'))return;await q(sb.from('products').delete().eq('id',p.id));ok('Deleted');products()});
+}
+async function prodForm(p){
+ p=p||{title:'',category:'',label:'',description:'',points:[],image_url:'',original_price:'',price:'',popularity:0,is_new:false,is_active:true,sort_order:0};
+ let file='';if(p.id){const r=await sb.from('product_files').select('url').eq('product_id',p.id).maybeSingle();file=(r.data&&r.data.url)||''}
+ const cats=[...new Set((cache.products||[]).map(x=>x.category))];
+ openSheet(`<h3>${p.id?'Edit product':'New product'}<button class="x" id="xx">×</button></h3><form id="pf">
+ <div class="prev" id="pv" style="background-image:url('${E(p.image_url)}')"></div>
+ <div class="form2"><div class="fld full"><label>Title *</label><input name="title" required value="${E(p.title)}"></div>
+ <div class="fld"><label>Category *</label><input name="category" required list="cl" value="${E(p.category)}" placeholder="Courses / Backgrounds…"><datalist id="cl">${cats.map(c=>`<option value="${E(c)}">`).join('')}</datalist></div>
+ <div class="fld"><label>Badge label</label><input name="label" value="${E(p.label)}" placeholder="e.g. 100+ Premium"></div>
+ <div class="fld"><label>Price ₹ *</label><input name="price" type="number" min="0" required value="${p.price}"></div>
+ <div class="fld"><label>Original price ₹ (strike-through)</label><input name="original_price" type="number" min="0" value="${p.original_price}"></div>
+ <div class="fld full"><label>Image URL</label><input name="image_url" value="${E(p.image_url)}"></div>
+ <div class="fld full"><label>…or upload image</label><input type="file" id="up" accept="image/*"></div>
+ <div class="fld full"><label>Bullet points (one per line)</label><textarea name="points">${E((p.points||[]).join('\n'))}</textarea></div>
+ <div class="fld full"><label>Description</label><textarea name="description">${E(p.description)}</textarea></div>
+ <div class="fld full"><label>Delivery / access link (private — shown only to buyers with a paid order)</label><input name="file" value="${E(file)}" placeholder="Google Drive / course link"></div>
+ <div class="fld"><label>Popularity (higher = first)</label><input name="popularity" type="number" value="${p.popularity}"></div>
+ <div class="fld"><label>Sort order (lower = first)</label><input name="sort_order" type="number" value="${p.sort_order}"></div></div>
+ <div class="sw"><label><input type="checkbox" name="is_new" ${p.is_new?'checked':''}>Mark as New</label><label><input type="checkbox" name="is_active" ${p.is_active?'checked':''}>Visible in store</label></div>
+ <div style="display:flex;gap:10px"><button type="button" class="b" id="cx" style="flex:1;height:44px">Cancel</button><button class="btn-y" style="flex:2;justify-content:center">Save product</button></div></form>`);
+ $('#xx').onclick=$('#cx').onclick=closeSheet;
+ const f=$('#pf');
+ f.image_url.oninput=()=>$('#pv').style.backgroundImage=`url('${f.image_url.value}')`;
+ $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path=Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
+ f.onsubmit=async e=>{e.preventDefault();const v=f,price=+v.price.value;
+  const row={title:v.title.value.trim(),category:v.category.value.trim(),label:v.label.value.trim(),description:v.description.value.trim(),points:v.points.value.split('\n').map(x=>x.trim()).filter(Boolean),image_url:v.image_url.value.trim(),price,original_price:+v.original_price.value||price,popularity:+v.popularity.value||0,sort_order:+v.sort_order.value||0,is_new:v.is_new.checked,is_active:v.is_active.checked};
+  try{const r=p.id?await q(sb.from('products').update(row).eq('id',p.id).select().single()):await q(sb.from('products').insert(row).select().single());
+   const url=v.file.value.trim();if(url)await q(sb.from('product_files').upsert({product_id:r.id,url}));else if(p.id)await q(sb.from('product_files').delete().eq('product_id',r.id));
+   ok();closeSheet();products()}catch(err){TW.toast(errMsg(err))}};
+}
+/* ===================== ORDERS ===================== */
+let ofilter='all';
+function ordRow(o){
+ const pay=(o.payments||[])[0]||{},pr=o.profiles||{};
+ return `<div class="ord"><div class="hd"><b>#${E(o.id.slice(0,8).toUpperCase())} · ${TW.money(o.total)}</b><span class="stt ${o.status}">${o.status}</span></div>
+ <small>${E(pr.full_name||'')} ${E(pr.email||'')} · ${new Date(o.created_at).toLocaleString()}</small>
+ <div>${(o.order_items||[]).map(i=>E(i.title)).join(' · ')}</div>
+ ${pay.txn_ref?`<small>Payment ref: <b>${E(pay.txn_ref)}</b> (${E(pay.provider)})</small>`:'<small style="color:var(--muted)">No payment reference submitted yet</small>'}
+ <div class="acts" style="justify-content:flex-start">${o.status!=='paid'?`<button class="b g" data-s="paid" data-o="${o.id}">Mark paid</button>`:''}${o.status==='paid'?`<button class="b d" data-s="refunded" data-o="${o.id}">Refund</button>`:''}${o.status==='pending'?`<button class="b d" data-s="cancelled" data-o="${o.id}">Cancel</button>`:''}${o.status==='cancelled'||o.status==='refunded'?`<button class="b" data-s="pending" data-o="${o.id}">Reopen</button>`:''}</div></div>`}
+function bindOrd(){document.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{try{await q(sb.rpc('admin_set_order_status',{p_order:b.dataset.o,p_status:b.dataset.s}));ok('Order updated');go(tab)}catch(e){TW.toast(errMsg(e))}})}
+async function orders(){
+ const d=await q(sb.from('orders').select('*,order_items(*),payments(*),profiles(email,full_name)').order('created_at',{ascending:false}).limit(500));
+ const sts=['all','pending','paid','cancelled','refunded'],l=d.filter(x=>ofilter==='all'||x.status===ofilter);
+ view(T('Orders')+'</div><div class="chips">'+sts.map(s=>`<button class="cat ${ofilter===s?'on':''}" data-f="${s}">${s[0].toUpperCase()+s.slice(1)} (${s==='all'?d.length:d.filter(x=>x.status===s).length})</button>`).join('')+'</div><div class="rows">'+(l.map(ordRow).join('')||'<div class="empty">No orders</div>')+'</div>');
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ofilter=b.dataset.f;orders()});bindOrd();
+}
+/* ===================== TESTIMONIALS ===================== */
+async function testi(){
+ const d=await q(sb.from('testimonials').select('*').order('sort_order'));
+ view(T('Reviews')+'<button class="b p" id="add">+ Add review</button></div><div class="rows">'+(d.map(t=>`<div class="ord ${t.is_active?'':'off'}"><div class="hd"><b>${E(t.name)} <small style="color:var(--muted)">${E(t.source)}</small></b><div class="acts"><button class="b" data-e="${t.id}">Edit</button><button class="b d" data-d="${t.id}">Delete</button></div></div><div>“${E(t.body)}”</div></div>`).join('')||'<div class="empty">No reviews</div>')+'</div>');
+ $('#add').onclick=()=>testiForm();
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>testiForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this review?'))return;await q(sb.from('testimonials').delete().eq('id',b.dataset.d));ok('Deleted');testi()});
+}
+function testiForm(t){
+ t=t||{name:'',source:'YouTube',body:'',sort_order:0,is_active:true};
+ openSheet(`<h3>${t.id?'Edit review':'New review'}<button class="x" id="xx">×</button></h3><form id="tf"><div class="form2"><div class="fld"><label>Name *</label><input name="name" required value="${E(t.name)}"></div><div class="fld"><label>Source</label><input name="source" value="${E(t.source)}"></div><div class="fld full"><label>Review *</label><textarea name="body" required>${E(t.body)}</textarea></div><div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${t.sort_order}"></div></div><div class="sw"><label><input type="checkbox" name="is_active" ${t.is_active?'checked':''}>Visible</label></div><div style="display:flex;gap:10px"><button type="button" class="b" id="cx" style="flex:1;height:44px">Cancel</button><button class="btn-y" style="flex:2;justify-content:center">Save</button></div></form>`);
+ $('#xx').onclick=$('#cx').onclick=closeSheet;
+ $('#tf').onsubmit=async e=>{e.preventDefault();const f=e.target,row={name:f.name.value.trim(),source:f.source.value.trim(),body:f.body.value.trim(),sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+  try{await q(t.id?sb.from('testimonials').update(row).eq('id',t.id):sb.from('testimonials').insert(row));ok();closeSheet();testi()}catch(err){TW.toast(errMsg(err))}};
+}
+/* ===================== SETTINGS ===================== */
+const FIELDS=[
+ ['Homepage',[['hero_video_url','YouTube video link','url','Paste any YouTube link (watch / youtu.be / shorts)'],['hero_badge','Hero badge text'],['hero_title','Hero headline','text','Wrap words in **double stars** to highlight them in red'],['hero_text','Hero description','area']]],
+ ['Payments',[['payment_note','Payment instructions shown to buyer','area'],['upi_id','UPI ID'],['whatsapp','WhatsApp number (with country code)','text','e.g. 919876543210 — buyers can send payment screenshot here']]],
+ ['YouTube subscriber counter',[['yt_handle','Channel handle','text','e.g. @TechWindow'],['yt_channel_id','…or Channel ID'],['yt_api_key','YouTube Data API key','text','Restrict this key to your website domain in Google Cloud.']]],
+ ['Social links',[['social_facebook','Facebook URL'],['social_instagram','Instagram URL'],['social_youtube','YouTube URL'],['social_x','X (Twitter) URL'],['social_whatsapp','WhatsApp link'],['social_telegram','Telegram URL']]],
+ ['Footer',[['footer_text','Footer text']]]];
+async function settings(){
+ const d=await q(sb.from('site_settings').select('*')),v={};d.forEach(r=>v[r.key]=r.value);
+ view(T('Settings')+'</div><form id="sf">'+FIELDS.map(g=>`<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:12px;color:var(--blue)">${g[0]}</h3>${g[1].map(f=>`<div class="fld"><label>${f[1]}</label>${f[2]==='area'?`<textarea name="${f[0]}">${E(v[f[0]]||'')}</textarea>`:`<input name="${f[0]}" value="${E(v[f[0]]||'')}">`}</div>${f[3]?`<div class="help">${f[3]}</div>`:''}`).join('')}</div>`).join('')+'<button class="btn-y" style="width:100%;justify-content:center">Save settings</button></form>');
+ $('#sf').onsubmit=async e=>{e.preventDefault();const rows=[];FIELDS.forEach(g=>g[1].forEach(f=>rows.push({key:f[0],value:e.target[f[0]].value.trim()})));
+  try{await q(sb.from('site_settings').upsert(rows,{onConflict:'key'}));localStorage.removeItem('tw_settings');ok()}catch(err){TW.toast(errMsg(err))}};
+}
+/* ===================== USERS ===================== */
+async function users(){
+ const d=await q(sb.from('profiles').select('*').order('created_at',{ascending:false}));
+ view(T('Users')+'</div><div class="rows">'+d.map(u=>`<div class="row" style="grid-template-columns:48px 1fr auto"><div class="th" style="border-radius:50%;width:44px;height:44px">${u.avatar_url?`<img src="${E(u.avatar_url)}" referrerpolicy="no-referrer" alt="">`:''}</div><div><h4>${E(u.full_name||'—')} ${u.role==='admin'?'<span class="stt paid">admin</span>':''}</h4><small>${E(u.email||'')} · joined ${new Date(u.created_at).toLocaleDateString()}</small></div><div class="acts">${u.id===TW.user.id?'':`<button class="b" data-r="${u.id}" data-to="${u.role==='admin'?'user':'admin'}">${u.role==='admin'?'Remove admin':'Make admin'}</button>`}</div></div>`).join('')+'</div>');
+ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{if(!confirm('Change role to '+b.dataset.to+'?'))return;try{await q(sb.from('profiles').update({role:b.dataset.to}).eq('id',b.dataset.r));ok();users()}catch(e){TW.toast(errMsg(e))}});
+}
+const VIEWS={dash,products,orders,testi,settings,users};
+start();
+</script></body></html>
