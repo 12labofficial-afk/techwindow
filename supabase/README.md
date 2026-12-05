@@ -20,3 +20,8 @@
 - **Orders:** the buyer's browser calls `place_order()`; the *server* recomputes prices. Each order creates an `orders`, `order_items` and `payments` row.
 - **Payments:** currently manual UPI — buyer pays, submits the UTR number, admin presses **Mark paid** in Admin → Orders; that unlocks the product's private link in the buyer's *My Orders*.
   An automatic gateway (Razorpay etc.) needs its own secret keys and a server function — can be added later.
+
+## Razorpay (automatic payments)
+1. Edge Functions are in `supabase/functions/` — deploy `razorpay` (JWT verification ON) and `razorpay-webhook` (JWT verification **OFF**).
+2. Admin → Settings → Razorpay: paste Key ID, Key Secret, choose a Webhook Secret, tick *Enable*.
+3. Razorpay Dashboard → Settings → Webhooks → add the Webhook URL shown in Admin, same secret, events `payment.captured`, `order.paid`, `refund.processed`.

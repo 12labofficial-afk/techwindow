@@ -252,3 +252,71 @@ insert into public.site_settings(key,value) values('social_x','') on conflict (k
 insert into public.site_settings(key,value) values('social_whatsapp','') on conflict (key) do nothing;
 insert into public.site_settings(key,value) values('social_telegram','') on conflict (key) do nothing;
 insert into public.site_settings(key,value) values('footer_text','© Tech Window 2025 · The Animation Zone') on conflict (key) do nothing;
+
+-- ---------- Razorpay (automatic online payments) ----------
+alter table public.payments add column if not exists razorpay_order_id text;
+alter table public.payments add column if not exists razorpay_payment_id text;
+create unique index if not exists payments_rzp_order_uq on public.payments (razorpay_order_id) where razorpay_order_id is not null;
+create unique index if not exists payments_rzp_payment_uq on public.payments (razorpay_payment_id) where razorpay_payment_id is not null;
+
+-- private, write-only (from the admin panel) secrets; never readable by the browser
+create table if not exists public.private_settings (key text primary key, value text not null default '');
+alter table public.private_settings enable row level security;
+revoke all on public.private_settings from anon, authenticated;
+
+create or replace function public.admin_set_secret(p_key text, p_value text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  if p_key not in ('razorpay_key_secret','razorpay_webhook_secret') then raise exception 'Unknown key'; end if;
+  if coalesce(trim(p_value),'') = '' then delete from public.private_settings where key = p_key;
+  else insert into public.private_settings(key,value) values (p_key, trim(p_value))
+       on conflict (key) do update set value = excluded.value; end if;
+end $$;
+
+create or replace function public.admin_secret_status() returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  return jsonb_build_object(
+    'razorpay_key_secret', exists(select 1 from public.private_settings where key='razorpay_key_secret' and value<>''),
+    'razorpay_webhook_secret', exists(select 1 from public.private_settings where key='razorpay_webhook_secret' and value<>''));
+end $$;
+
+-- called only by the Edge Functions (service role)
+create or replace function public.rzp_confirm(p_rz_order text, p_rz_payment text, p_amount integer) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_pay public.payments;
+begin
+  select * into v_pay from public.payments where razorpay_order_id = p_rz_order for update;
+  if not found then return null; end if;
+  if p_amount is not null and p_amount <> v_pay.amount * 100 then raise exception 'Amount mismatch'; end if;
+  if v_pay.status = 'refunded' then return v_pay.order_id; end if;
+  update public.payments set status='success', paid_at=coalesce(paid_at, now()), txn_ref=p_rz_payment, razorpay_payment_id=p_rz_payment, provider='razorpay'
+   where id = v_pay.id;
+  update public.orders set status='paid' where id = v_pay.order_id and status in ('pending','cancelled');
+  return v_pay.order_id;
+end $$;
+
+create or replace function public.rzp_refund(p_rz_payment text, p_amount integer) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_pay public.payments;
+begin
+  select * into v_pay from public.payments where razorpay_payment_id = p_rz_payment for update;
+  if not found then return null; end if;
+  if p_amount is not null and p_amount < v_pay.amount * 100 then return v_pay.order_id; end if;
+  update public.payments set status='refunded' where id = v_pay.id;
+  update public.orders set status='refunded' where id = v_pay.order_id;
+  return v_pay.order_id;
+end $$;
+
+revoke execute on function public.rzp_confirm(text,text,integer) from public, anon, authenticated;
+revoke execute on function public.rzp_refund(text,integer)       from public, anon, authenticated;
+grant  execute on function public.rzp_confirm(text,text,integer) to service_role;
+grant  execute on function public.rzp_refund(text,integer)       to service_role;
+revoke execute on function public.admin_set_secret(text,text) from public, anon;
+revoke execute on function public.admin_secret_status()       from public, anon;
+grant  execute on function public.admin_set_secret(text,text) to authenticated;
+grant  execute on function public.admin_secret_status()       to authenticated;
+
+insert into public.site_settings(key,value) values ('razorpay_enabled','0'),('razorpay_key_id','') on conflict (key) do nothing;

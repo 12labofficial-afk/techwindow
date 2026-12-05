@@ -137,7 +137,7 @@ function ordRow(o){
  return `<div class="ord"><div class="hd"><b>#${E(o.id.slice(0,8).toUpperCase())} · ${TW.money(o.total)}</b><span class="stt ${o.status}">${o.status}</span></div>
  <small>${E(pr.full_name||'')} ${E(pr.email||'')} · ${new Date(o.created_at).toLocaleString()}</small>
  <div>${(o.order_items||[]).map(i=>E(i.title)).join(' · ')}</div>
- ${pay.txn_ref?`<small>Payment ref: <b>${E(pay.txn_ref)}</b> (${E(pay.provider)})</small>`:'<small style="color:var(--muted)">No payment reference submitted yet</small>'}
+ ${pay.txn_ref?`<small>${pay.provider==='razorpay'?'Razorpay payment':'Payment ref'}: <b>${E(pay.txn_ref)}</b> (${E(pay.provider)})${pay.provider==='razorpay'&&o.status==='paid'?' · <b style="color:var(--grn)">auto-confirmed ✓</b>':''}</small>`:'<small style="color:var(--muted)">No payment reference submitted yet</small>'}
  <div class="acts" style="justify-content:flex-start">${o.status!=='paid'?`<button class="b g" data-s="paid" data-o="${o.id}">Mark paid</button>`:''}${o.status==='paid'?`<button class="b d" data-s="refunded" data-o="${o.id}">Refund</button>`:''}${o.status==='pending'?`<button class="b d" data-s="cancelled" data-o="${o.id}">Cancel</button>`:''}${o.status==='cancelled'||o.status==='refunded'?`<button class="b" data-s="pending" data-o="${o.id}">Reopen</button>`:''}</div></div>`}
 function bindOrd(){document.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{try{await q(sb.rpc('admin_set_order_status',{p_order:b.dataset.o,p_status:b.dataset.s}));ok('Order updated');go(tab)}catch(e){TW.toast(errMsg(e))}})}
 async function orders(){
@@ -196,9 +196,26 @@ const FIELDS=[
  ['Footer',[['footer_text','Footer text']]]];
 async function settings(){
  const d=await q(sb.from('site_settings').select('*')),v={};d.forEach(r=>v[r.key]=r.value);
- view(T('Settings')+'</div><form id="sf">'+FIELDS.map(g=>`<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:12px;color:var(--blue)">${g[0]}</h3>${g[1].map(f=>`<div class="fld"><label>${f[1]}</label>${f[2]==='area'?`<textarea name="${f[0]}">${E(v[f[0]]||'')}</textarea>`:`<input name="${f[0]}" value="${E(v[f[0]]||'')}">`}</div>${f[3]?`<div class="help">${f[3]}</div>`:''}`).join('')}</div>`).join('')+'<button class="btn-y" style="width:100%;justify-content:center">Save settings</button></form>');
+ let sec={};try{sec=await q(sb.rpc('admin_secret_status'))||{}}catch(e){}
+ const hook=((window.TW_CONFIG||{}).SUPABASE_URL||'')+'/functions/v1/razorpay-webhook',on=v.razorpay_enabled==='1';
+ const set=x=>x?'<b style="color:var(--grn)">✓ saved</b>':'<b style="color:var(--red)">not set</b>';
+ const rzp=`<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:6px;color:var(--blue)">Razorpay — automatic online payments</h3>
+ <p class="help" style="margin-top:0">Buyers pay by UPI / card / netbanking and orders are marked <b>paid automatically</b> (no manual approval). Manual UPI stays as a backup option.</p>
+ <div class="sw"><label><input type="checkbox" name="razorpay_enabled" ${on?'checked':''}> Enable Razorpay on the store</label></div>
+ <div class="fld"><label>Key ID (starts with rzp_live_ or rzp_test_)</label><input name="razorpay_key_id" value="${E(v.razorpay_key_id||'')}" autocomplete="off"></div>
+ <div class="fld"><label>Key Secret — ${set(sec.razorpay_key_secret)}</label><input name="rzp_secret" type="password" autocomplete="new-password" placeholder="${sec.razorpay_key_secret?'•••••••• (leave empty to keep)':'Paste Key Secret'}"></div>
+ <div class="fld"><label>Webhook Secret — ${set(sec.razorpay_webhook_secret)}</label><input name="rzp_whsec" type="password" autocomplete="new-password" placeholder="${sec.razorpay_webhook_secret?'•••••••• (leave empty to keep)':'Choose any strong secret, same as in Razorpay'}"></div>
+ <div class="help">Secrets are write-only: they are stored privately in the database and never shown again or sent to the website. To remove one, type a single space and save.</div>
+ <div class="fld"><label>Webhook URL (paste in Razorpay → Settings → Webhooks)</label><input readonly value="${E(hook)}" onclick="this.select()"></div>
+ <div class="help">In Razorpay, enable events: <b>payment.captured</b>, <b>order.paid</b>, <b>refund.processed</b> and use the same Webhook Secret as above.</div></div>`;
+ view(T('Settings')+'</div><form id="sf">'+rzp+FIELDS.map(g=>`<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:12px;color:var(--blue)">${g[0]}</h3>${g[1].map(f=>`<div class="fld"><label>${f[1]}</label>${f[2]==='area'?`<textarea name="${f[0]}">${E(v[f[0]]||'')}</textarea>`:`<input name="${f[0]}" value="${E(v[f[0]]||'')}">`}</div>${f[3]?`<div class="help">${f[3]}</div>`:''}`).join('')}</div>`).join('')+'<button class="btn-y" style="width:100%;justify-content:center">Save settings</button></form>');
  $('#sf').onsubmit=async e=>{e.preventDefault();const rows=[];FIELDS.forEach(g=>g[1].forEach(f=>rows.push({key:f[0],value:e.target[f[0]].value.trim()})));
-  try{await q(sb.from('site_settings').upsert(rows,{onConflict:'key'}));localStorage.removeItem('tw_settings');ok()}catch(err){TW.toast(errMsg(err))}};
+  const F=e.target;rows.push({key:'razorpay_enabled',value:F.razorpay_enabled.checked?'1':'0'},{key:'razorpay_key_id',value:F.razorpay_key_id.value.trim()});
+  try{
+   if(F.razorpay_enabled.checked&&(!F.razorpay_key_id.value.trim()||(!sec.razorpay_key_secret&&!F.rzp_secret.value.trim())))throw new Error('Razorpay needs Key ID and Key Secret');
+   await q(sb.from('site_settings').upsert(rows,{onConflict:'key'}));
+   for(const [k,n] of [['razorpay_key_secret','rzp_secret'],['razorpay_webhook_secret','rzp_whsec']]){const val=F[n].value;if(val!=='')await q(sb.rpc('admin_set_secret',{p_key:k,p_value:val}))}
+   localStorage.removeItem('tw_settings');ok();settings()}catch(err){TW.toast(errMsg(err))}};
 }
 /* ===================== USERS ===================== */
 async function users(){

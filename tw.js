@@ -61,6 +61,21 @@ TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi'
 /* ---------- orders ---------- */
 TW.placeOrder=async ids=>{const {data,error}=await sb.rpc('place_order',{p_ids:ids});if(error)throw error;return data};
 TW.submitRef=async(id,ref)=>{const {error}=await sb.rpc('submit_payment_ref',{p_order:id,p_ref:ref});if(error)throw error};
+/* Razorpay online payment (order + signature check run in Supabase Edge Functions; secrets never reach the browser) */
+const fnErr=async(error,data)=>{if(data&&data.error)return data.error;if(error){try{const j=await error.context.json();if(j&&j.error)return j.error}catch(e){}return error.message||'Payment service error'}return ''};
+TW.rzpOn=S=>!!(S&&S.razorpay_enabled==='1'&&(S.razorpay_key_id||'').trim());
+TW.rzpLoad=()=>window.Razorpay?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load Razorpay (check internet / ad-blocker)'));document.head.appendChild(s)});
+TW.rzpPay=async orderId=>{
+ const c=await sb.functions.invoke('razorpay',{body:{action:'create',order_id:orderId}});
+ const m=await fnErr(c.error,c.data);if(m)throw new Error(m);
+ await TW.rzpLoad();const d=c.data;
+ return new Promise(resolve=>{
+  const rz=new window.Razorpay({key:d.key_id,order_id:d.rz_order_id,amount:d.amount,currency:d.currency,name:'Tech Window',description:'Order #'+orderId.slice(0,8).toUpperCase(),
+   prefill:{name:d.name||'',email:d.email||''},theme:{color:'#1d4ed8'},
+   handler:async r=>{try{const v=await sb.functions.invoke('razorpay',{body:{action:'verify',order_id:orderId,razorpay_order_id:r.razorpay_order_id,razorpay_payment_id:r.razorpay_payment_id,razorpay_signature:r.razorpay_signature}});resolve(!(await fnErr(v.error,v.data))?'paid':'check')}catch(e){resolve('check')}},
+   modal:{ondismiss:()=>resolve('dismissed')}});
+  rz.on('payment.failed',()=>TW.toast('Payment failed — you can try again'));
+  rz.open()})};
 TW.myOrders=async()=>{
  if(!sb||!TW.user)return[];
  const {data,error}=await sb.from('orders').select('*,order_items(*),payments(*)').eq('user_id',TW.user.id).order('created_at',{ascending:false});

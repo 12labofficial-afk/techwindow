@@ -107,11 +107,12 @@ function payView(o){
  const wa=(st.whatsapp||'').replace(/\D/g,'');
  $('#oBody').innerHTML=`<div style="text-align:center"><div class="stt ${o.status}">${o.status}</div><h3 style="font-size:26px;margin:8px 0;color:var(--blue)">${f(o.total)}</h3><small style="color:var(--muted)">Order #${E(o.id.slice(0,8).toUpperCase())}</small></div>
  <div class="ci" style="display:block">${(o.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span>${E(i.title)}</span><b>${f(i.price)}</b></div>`).join('')}</div>
- ${o.status==='pending'?`<p style="margin:14px 0;color:var(--muted)">${E(st.payment_note||'')}</p>
+ ${o.status==='pending'&&TW.rzpOn(st)?`<button class="btn-y" id="rzpBtn" data-rzp="${E(o.id)}" style="width:100%;justify-content:center;margin:14px 0 6px">Pay ${f(o.total)} securely ›</button><small style="display:block;text-align:center;color:var(--muted)">UPI · Cards · NetBanking · Wallets — access unlocks automatically</small>`:''}
+ ${o.status==='pending'?`${TW.rzpOn(st)?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:var(--blue)">Pay manually via UPI instead</summary>':''}<p style="margin:14px 0;color:var(--muted)">${E(st.payment_note||'')}</p>
  ${st.upi_id?`<div class="fld"><label>Pay to UPI ID</label><input readonly value="${E(st.upi_id)}" onclick="this.select()"></div>`:''}
  <div class="fld"><label>Transaction / UTR number</label><input id="refIn" placeholder="e.g. 4123 4567 8901" value="${E(pay.txn_ref||'')}"></div>
  <button class="btn-y" id="refBtn" data-ref="${E(o.id)}" style="width:100%;justify-content:center">Submit payment details</button>
- ${wa?`<a class="btn-y btn-w" style="width:100%;justify-content:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hi, I paid for order #'+o.id.slice(0,8).toUpperCase()+' ('+f(o.total)+')')}">Send screenshot on WhatsApp</a>`:''}`:''}
+ ${wa?`<a class="btn-y btn-w" style="width:100%;justify-content:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hi, I paid for order #'+o.id.slice(0,8).toUpperCase()+' ('+f(o.total)+')')}">Send screenshot on WhatsApp</a>`:''}${TW.rzpOn(st)?'</details>':''}`:''}
  ${o.status==='paid'?'<p style="margin:14px 0;color:var(--grn);font-weight:800">Payment confirmed ✓ — your access is unlocked in My Orders.</p>':''}`;
  open('#oSheet')}
 async function orders(){
@@ -134,6 +135,16 @@ document.addEventListener('click',async e=>{const t=e.target;let el;
  if(el=t.closest('[data-rm]')){S.cart=S.cart.filter(i=>i!==el.dataset.rm);saveCart();render();return cart()}
  if(el=t.closest('[data-cat]')){S.cat=el.dataset.cat;return render()}
  if(el=t.closest('[data-pay]')){const o=(S.cur||[]).find(x=>x.id===el.dataset.pay);closeAll();return o&&payView(o)}
+ if(el=t.closest('[data-rzp]')){
+  const id=el.dataset.rzp;el.disabled=true;
+  try{
+   const r=await TW.rzpPay(id);
+   if(r==='dismissed'){toast('Payment cancelled');el.disabled=false;return}
+   toast('Confirming payment…');
+   let ord;for(let i=0;i<8;i++){ord=(await TW.myOrders()).find(x=>x.id===id);if(ord&&ord.status==='paid')break;await new Promise(z=>setTimeout(z,2500))}
+   if(ord){S.cur=[ord];payView(ord);if(ord.status==='paid')toast('Payment successful ✓')}
+  }catch(err){toast(err.message||'Payment failed');el.disabled=false}
+  return}
  if(el=t.closest('[data-ref]')){const v=$('#refIn').value.trim();if(!v)return toast('Enter transaction / UTR number');try{await TW.submitRef(el.dataset.ref,v);toast('Submitted ✓ — admin will confirm soon');closeAll()}catch(err){toast(err.message)}return}
  if(t.closest('[data-close]')||t.id==='ov')return closeAll();
  if(t.closest('#btnCart,#nCart'))return cart();
