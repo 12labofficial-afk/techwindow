@@ -87,7 +87,7 @@ body{overflow-x:hidden;overscroll-behavior-y:none}
  body{padding-bottom:calc(var(--nav) + var(--sab) + 8px)}
  .hdr .login{display:none}
  .logo .lt b{font-size:17px}.tw{width:36px;height:36px;font-size:13px}
- .bnav{display:flex;position:fixed;z-index:60;left:0;right:0;bottom:0;height:calc(var(--nav) + var(--sab));padding:6px 6px var(--sab);background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -6px 24px -10px rgba(37,99,235,.25)}
+ .bnav{display:flex;margin:0;gap:0;position:fixed;z-index:60;left:0;right:0;bottom:0;height:calc(var(--nav) + var(--sab));padding:6px 6px var(--sab);background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -6px 24px -10px rgba(37,99,235,.25)}
  .bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:800;color:var(--muted);border-radius:14px;position:relative;transition:.15s}
  .bnav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
  .bnav .on{color:var(--blue)}.bnav .on:before{content:"";position:absolute;top:-7px;width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--blue)}
