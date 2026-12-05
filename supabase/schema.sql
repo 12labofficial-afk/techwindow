@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Tech Window — Supabase schema
--- Run this whole file once in: Supabase Dashboard → SQL Editor → New query
+-- Already applied to the live project. Re-run only on a fresh/empty project (SQL Editor → New query)
 -- Safe to re-run on an empty project. (Re-running creates duplicate seed rows.)
 -- =====================================================================
 create extension if not exists pgcrypto;
@@ -100,7 +100,9 @@ create table public.payments (
 );
 create index on public.orders (user_id, created_at desc);
 create index on public.order_items (order_id);
+create index on public.order_items (product_id);
 create index on public.payments (order_id);
+create index on public.payments (user_id);
 
 -- ---------- Row Level Security ----------
 alter table public.profiles      enable row level security;
@@ -113,7 +115,7 @@ alter table public.order_items   enable row level security;
 alter table public.payments      enable row level security;
 
 -- profiles: read own (or all if admin). No client-side writes except admin (role changes).
-create policy "profiles read own/admin" on public.profiles for select using (id = auth.uid() or public.is_admin());
+create policy "profiles read own/admin" on public.profiles for select using (id = (select auth.uid()) or public.is_admin());
 create policy "profiles admin update"   on public.profiles for update using (public.is_admin()) with check (public.is_admin());
 
 -- catalog: public read of active items, admin full control
@@ -123,7 +125,7 @@ create policy "products admin write" on public.products for all using (public.is
 create policy "files buyer/admin read" on public.product_files for select using (
   public.is_admin() or exists (
     select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
-    where oi.product_id = product_files.product_id and o.user_id = auth.uid() and o.status = 'paid')
+    where oi.product_id = product_files.product_id and o.user_id = (select auth.uid()) and o.status = 'paid')
 );
 create policy "files admin write" on public.product_files for all using (public.is_admin()) with check (public.is_admin());
 
@@ -134,10 +136,10 @@ create policy "settings public read" on public.site_settings for select using (t
 create policy "settings admin write" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
 
 -- orders / items / payments: owner or admin can read; ALL writes go through the functions below
-create policy "orders read own/admin" on public.orders for select using (user_id = auth.uid() or public.is_admin());
+create policy "orders read own/admin" on public.orders for select using (user_id = (select auth.uid()) or public.is_admin());
 create policy "items read own/admin"  on public.order_items for select using (
-  public.is_admin() or exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
-create policy "payments read own/admin" on public.payments for select using (user_id = auth.uid() or public.is_admin());
+  public.is_admin() or exists (select 1 from public.orders o where o.id = order_id and o.user_id = (select auth.uid())));
+create policy "payments read own/admin" on public.payments for select using (user_id = (select auth.uid()) or public.is_admin());
 
 -- ---------- order functions (prices are computed on the server, never trusted from the browser) ----------
 create or replace function public.place_order(p_ids uuid[]) returns uuid
@@ -180,14 +182,17 @@ begin
   where order_id = p_order;
 end $$;
 
-grant execute on function public.place_order(uuid[])               to authenticated;
-grant execute on function public.submit_payment_ref(uuid, text)    to authenticated;
-grant execute on function public.admin_set_order_status(uuid, text) to authenticated;
-revoke execute on function public.place_order(uuid[]) from anon;
+revoke execute on function public.handle_new_user()                  from public, anon, authenticated;
+revoke execute on function public.place_order(uuid[])                from public, anon;
+revoke execute on function public.submit_payment_ref(uuid, text)     from public, anon;
+revoke execute on function public.admin_set_order_status(uuid, text) from public, anon;
+grant  execute on function public.place_order(uuid[])                to authenticated;
+grant  execute on function public.submit_payment_ref(uuid, text)     to authenticated;
+grant  execute on function public.admin_set_order_status(uuid, text) to authenticated;
 
 -- ---------- storage bucket for product images ----------
 insert into storage.buckets (id, name, public) values ('product-images', 'product-images', true) on conflict (id) do nothing;
-create policy "images public read"  on storage.objects for select using (bucket_id = 'product-images');
+-- (public bucket: images are served by URL without a SELECT policy, which also prevents listing)
 create policy "images admin insert" on storage.objects for insert with check (bucket_id = 'product-images' and public.is_admin());
 create policy "images admin update" on storage.objects for update using (bucket_id = 'product-images' and public.is_admin());
 create policy "images admin delete" on storage.objects for delete using (bucket_id = 'product-images' and public.is_admin());
