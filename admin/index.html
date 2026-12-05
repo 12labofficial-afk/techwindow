@@ -49,7 +49,7 @@ body{padding-bottom:0}
 <script src="../config.js"></script><script src="../seed.js"></script><script src="../tw.js"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
-const TABS=[['dash','📊','Dashboard'],['products','🛍️','Products'],['orders','🧾','Orders'],['testi','💬','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+const TABS=[['dash','📊','Dashboard'],['products','🛍️','Products'],['banners','🖼️','Banners'],['orders','🧾','Orders'],['testi','💬','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
 let tab=location.hash.slice(1)||'dash',cache={};
 const root=$('#root');
 const errMsg=e=>(e&&e.message)||String(e);
@@ -145,6 +145,32 @@ async function orders(){
  view(T('Orders')+'</div><div class="chips">'+sts.map(s=>`<button class="cat ${ofilter===s?'on':''}" data-f="${s}">${s[0].toUpperCase()+s.slice(1)} (${s==='all'?d.length:d.filter(x=>x.status===s).length})</button>`).join('')+'</div><div class="rows">'+(l.map(ordRow).join('')||'<div class="empty">No orders</div>')+'</div>');
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ofilter=b.dataset.f;orders()});bindOrd();
 }
+/* ===================== BANNERS (home-page floating slider) ===================== */
+async function banners(){
+ const d=await q(sb.from('banners').select('*').order('sort_order').order('created_at'));
+ view(T('Banners')+'<button class="b p" id="add">+ Add banner</button></div><p class="help">These 16:9 images rotate in the floating card on the home page. Order = sort number (small first).</p><div class="rows">'+(d.map(b=>`<div class="row ${b.is_active?'':'off'}" style="grid-template-columns:128px 1fr auto"><div class="th" style="width:128px;height:72px"><img src="${E(TW.safeUrl(b.image_url))}" alt=""></div><div><h4>${E(b.title||'Banner')}</h4><small>${E(b.link_url||'No link')} · #${b.sort_order}${b.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${b.id}">Edit</button><button class="b d" data-d="${b.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No banners yet</b>Add your first 16:9 image.</div>')+'</div>');
+ $('#add').onclick=()=>bannerForm();
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>bannerForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this banner?'))return;try{await q(sb.from('banners').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_banners');ok('Deleted');banners()}catch(e){TW.toast(errMsg(e))}});
+}
+function bannerForm(b){
+ b=b||{image_url:'',link_url:'',title:'',sort_order:0,is_active:true};
+ openSheet(`<h3>${b.id?'Edit banner':'New banner'}<button class="x" id="xx">×</button></h3><form id="bf"><div class="prev" id="pv" style="background-image:url('${E(TW.safeUrl(b.image_url))}')"></div>
+ <div class="fld"><label>Image URL * (16:9)</label><input name="image_url" required value="${E(b.image_url)}" placeholder="https://…"></div>
+ <div class="fld"><label>…or upload image</label><input type="file" id="up" accept="image/*"></div>
+ <div class="fld"><label>Click link (optional)</label><input name="link_url" value="${E(b.link_url)}" placeholder="https://… or store/index.html?c=Courses"></div>
+ <div class="form2"><div class="fld"><label>Title / alt text</label><input name="title" value="${E(b.title)}"></div><div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${b.sort_order}"></div></div>
+ <div class="sw"><label><input type="checkbox" name="is_active" ${b.is_active?'checked':''}> Visible</label></div>
+ <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
+ $('#xx').onclick=$('#cx').onclick=closeSheet;
+ const f=$('#bf');f.image_url.oninput=()=>$('#pv').style.backgroundImage=`url('${E(TW.safeUrl(f.image_url.value))}')`;
+ $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
+ f.onsubmit=async e=>{e.preventDefault();const img=TW.safeUrl(f.image_url.value.trim());if(!img){TW.toast('Enter a valid http(s) image link');return}
+  const lk=f.link_url.value.trim();if(lk&&!TW.safeUrl(lk)&&!/^[\w\-./?=&#%]+$/.test(lk)){TW.toast('Link must be http(s) or a site path');return}
+  const row={image_url:img,link_url:lk,title:f.title.value.trim(),sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+  try{await q(b.id?sb.from('banners').update(row).eq('id',b.id):sb.from('banners').insert(row));localStorage.removeItem('tw_banners');ok();closeSheet();banners()}catch(err){TW.toast(errMsg(err))}};
+}
 /* ===================== TESTIMONIALS ===================== */
 async function testi(){
  const d=await q(sb.from('testimonials').select('*').order('sort_order'));
@@ -179,6 +205,6 @@ async function users(){
  view(T('Users')+'</div><div class="rows">'+d.map(u=>`<div class="row" style="grid-template-columns:48px 1fr auto"><div class="th" style="border-radius:50%;width:44px;height:44px">${u.avatar_url?`<img src="${E(u.avatar_url)}" referrerpolicy="no-referrer" alt="">`:''}</div><div><h4>${E(u.full_name||'—')} ${u.role==='admin'?'<span class="stt paid">admin</span>':''}</h4><small>${E(u.email||'')} · joined ${new Date(u.created_at).toLocaleDateString()}</small></div><div class="acts">${u.id===TW.user.id?'':`<button class="b" data-r="${u.id}" data-to="${u.role==='admin'?'user':'admin'}">${u.role==='admin'?'Remove admin':'Make admin'}</button>`}</div></div>`).join('')+'</div>');
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{if(!confirm('Change role to '+b.dataset.to+'?'))return;try{await q(sb.from('profiles').update({role:b.dataset.to}).eq('id',b.dataset.r));ok();users()}catch(e){TW.toast(errMsg(e))}});
 }
-const VIEWS={dash,products,orders,testi,settings,users};
+const VIEWS={dash,products,banners,orders,testi,settings,users};
 start();
 </script></body></html>

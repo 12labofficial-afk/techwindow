@@ -48,12 +48,15 @@ TW.products=()=>load('products',async()=>{
 TW.testimonials=()=>load('testi',async()=>{
  const {data,error}=await sb.from('testimonials').select('*').eq('is_active',true).order('sort_order');
  if(error)throw error;return data.map(r=>({id:r.id,name:r.name,source:r.source,text:r.body}))},SEED.testimonials);
+TW.banners=()=>load('banners',async()=>{
+ const {data,error}=await sb.from('banners').select('*').eq('is_active',true).order('sort_order').order('created_at');
+ if(error)throw error;return data.map(r=>({id:r.id,img:r.image_url,link:r.link_url||'',title:r.title||''}))},[]);
 TW.settings=()=>load('settings',async()=>{
  const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
 
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
-TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
+TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
 /* ---------- orders ---------- */
 TW.placeOrder=async ids=>{const {data,error}=await sb.rpc('place_order',{p_ids:ids});if(error)throw error;return data};

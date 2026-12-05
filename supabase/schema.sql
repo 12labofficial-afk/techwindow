@@ -67,6 +67,16 @@ create table public.testimonials (
   created_at timestamptz not null default now()
 );
 
+create table public.banners (
+  id uuid primary key default gen_random_uuid(),
+  image_url text not null,
+  link_url text default '',
+  title text default '',
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
 create table public.site_settings (
   key text primary key,
   value text not null default ''
@@ -109,6 +119,7 @@ alter table public.profiles      enable row level security;
 alter table public.products      enable row level security;
 alter table public.product_files enable row level security;
 alter table public.testimonials  enable row level security;
+alter table public.banners       enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.orders        enable row level security;
 alter table public.order_items   enable row level security;
@@ -130,6 +141,8 @@ create policy "files buyer/admin read" on public.product_files for select using 
 create policy "files admin write" on public.product_files for all using (public.is_admin()) with check (public.is_admin());
 
 create policy "testimonials public read" on public.testimonials for select using (is_active or public.is_admin());
+create policy "banners public read" on public.banners for select using (is_active or public.is_admin());
+create policy "banners admin write" on public.banners for all using (public.is_admin()) with check (public.is_admin());
 create policy "testimonials admin write" on public.testimonials for all using (public.is_admin()) with check (public.is_admin());
 
 create policy "settings public read" on public.site_settings for select using (true);

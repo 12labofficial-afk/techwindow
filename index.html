@@ -24,6 +24,21 @@
 .live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12px;color:var(--grn)}
 .live:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 rgba(34,165,89,.6);animation:pl 1.6s infinite}
 @keyframes pl{70%{box-shadow:0 0 0 9px rgba(34,165,89,0)}100%{box-shadow:0 0 0 0 rgba(34,165,89,0)}}
+.fl{max-width:1440px;margin:22px auto 0;padding:0 20px}
+.fl[hidden]{display:none}
+.fl .card{position:relative;max-width:980px;margin:0 auto;border-radius:28px;background:var(--card);border:2px solid #fff;padding:10px;box-shadow:0 22px 44px -18px rgba(37,99,235,.55),0 0 0 1px var(--line);animation:flt 5s ease-in-out infinite}
+@keyframes flt{50%{transform:translateY(-7px)}}
+.fl .sl{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#8ec5ff,#cfe9ff);touch-action:pan-y}
+.fl .tr{display:flex;height:100%;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.fl .sd{flex:0 0 100%;height:100%;display:block}.fl .sd img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
+.fl a.sd{cursor:pointer}
+.fl .ar{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid var(--line);font-size:20px;font-weight:900;color:var(--blue);display:grid;place-items:center;box-shadow:0 4px 12px rgba(16,33,63,.25)}
+.fl .ar.pv{left:10px}.fl .ar.nx{right:10px}
+.fl .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:7px}
+.fl .dots button{width:9px;height:9px;border-radius:99px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(16,33,63,.25);transition:.25s;padding:0}
+.fl .dots button.on{width:24px;background:var(--blue)}
+@media(prefers-reduced-motion:reduce){.fl .card{animation:none}.fl .tr{transition:none}}
+@media(max-width:820px){.fl{padding:0 14px;margin-top:16px}.fl .card{padding:6px;border-radius:22px}.fl .sl{border-radius:16px}.fl .ar{display:none}.fl .dots{bottom:7px}}
 @media(max-width:820px){.subs{padding:0 14px}.live{margin-left:0}}
 @media(max-width:820px){.hero{grid-template-columns:1fr;padding:0 14px}.cta2{margin:50px 14px 0}}
 </style></head><body>
@@ -38,6 +53,7 @@
   <div class="buy"><a class="btn-y" href="store/index.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Shop Now ›</a><a class="btn-y btn-w" href="#courses">Start Learning</a></div></div>
  <div class="vid"><iframe id="heroVid" title="Tech Window" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
 </section>
+<section class="fl" id="flBox" hidden aria-label="Featured"><div class="card"><div class="sl" id="flSl"><div class="tr" id="flTr"></div><button class="ar pv" id="flP" aria-label="Previous">‹</button><button class="ar nx" id="flN" aria-label="Next">›</button><div class="dots" id="flD"></div></div></div></section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <div class="wrap">
  <div class="sec" id="courses" hidden><div><small>Popular Courses</small><h2>Academic Programs</h2></div><a class="all" href="store/index.html?c=Courses">View all →</a></div><div class="grid" id="crs" hidden></div>
@@ -104,17 +120,39 @@ function subs(S){
  load();if(!subs.t)subs.t=setInterval(load,60000);
  document.addEventListener('visibilitychange',()=>!document.hidden&&load());
 }
+/* floating 16:9 banner slider (images + links come from Admin → Banners) */
+const FL={i:0,n:0,t:null,x:null};
+const flLink=u=>{u=(u||'').trim();if(!u)return '';const s=TW.safeUrl(u);if(s)return s;return /^[\w\-./?=&#%]+$/.test(u)&&!u.startsWith('//')?u:''};
+function flGo(i){FL.i=(i+FL.n)%FL.n;$('#flTr').style.transform='translateX('+(-FL.i*100)+'%)';document.querySelectorAll('#flD button').forEach((b,k)=>b.classList.toggle('on',k===FL.i))}
+function flAuto(){clearInterval(FL.t);if(FL.n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)FL.t=setInterval(()=>{if(!document.hidden)flGo(FL.i+1)},4500)}
+function renderBanners(B){
+ B=(B||[]).filter(b=>TW.safeUrl(b.img));FL.n=B.length;$('#flBox').hidden=!B.length;clearInterval(FL.t);
+ $('#flTr').innerHTML=B.map(b=>{const l=flLink(b.link),im=`<img src="${E(TW.safeUrl(b.img))}" alt="${E(b.title||'Tech Window')}" draggable="false" ${B[0]===b?'':'loading="lazy"'} onerror="this.remove()">`;
+  return l?`<a class="sd" href="${E(l)}" ${/^https?:/i.test(l)?'target="_blank" rel="noopener"':''}>${im}</a>`:`<div class="sd">${im}</div>`}).join('');
+ $('#flD').innerHTML=B.length>1?B.map((_,k)=>`<button aria-label="Slide ${k+1}"></button>`).join(''):'';
+ $('#flP').style.display=$('#flN').style.display=B.length>1?'':'none';
+ FL.i=0;if(B.length){flGo(0);flAuto()}
+}
+(function(){const sl=$('#flSl');
+ $('#flP').onclick=()=>{flGo(FL.i-1);flAuto()};$('#flN').onclick=()=>{flGo(FL.i+1);flAuto()};
+ $('#flD').onclick=e=>{const k=[...e.currentTarget.children].indexOf(e.target.closest('button'));if(k>=0){flGo(k);flAuto()}};
+ sl.addEventListener('mouseenter',()=>clearInterval(FL.t));sl.addEventListener('mouseleave',flAuto);
+ sl.addEventListener('touchstart',e=>{FL.x=e.touches[0].clientX;clearInterval(FL.t)},{passive:true});
+ sl.addEventListener('touchend',e=>{if(FL.x!=null&&FL.n>1){const d=e.changedTouches[0].clientX-FL.x;if(Math.abs(d)>40)flGo(FL.i+(d<0?1:-1))}FL.x=null;flAuto()});
+ sl.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){flGo(FL.i-1);flAuto()}if(e.key==='ArrowRight'){flGo(FL.i+1);flAuto()}});
+})();
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='';
-function paint(S,pr,T){
+let lastS='',lastP='',lastT='',lastB='';
+function paint(S,pr,T,B){
  if(sig(S)!==lastS){lastS=sig(S);renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
  if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
+ if(sig(B)!==lastB){lastB=sig(B);renderBanners(B)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.banners());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T]=await Promise.all([TW.settings(),TW.products(),TW.testimonials()]);
- paint(S,pr,T);                                                    // then fresh data from the database
+ const [S,pr,T,B]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.banners()]);
+ paint(S,pr,T,B);                                                    // then fresh data from the database
 })();
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-href]');if(c)location.href=c.dataset.href}});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-href]');if(c)location.href=c.dataset.href});
