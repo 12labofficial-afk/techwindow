@@ -12,6 +12,9 @@ create table public.profiles (
   full_name text,
   avatar_url text,
   role text not null default 'user' check (role in ('user','admin')),
+  access text not null default 'active' check (access in ('active','restricted','banned')),
+  access_reason text,
+  access_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -127,7 +130,8 @@ alter table public.payments      enable row level security;
 
 -- profiles: read own (or all if admin). No client-side writes except admin (role changes).
 create policy "profiles read own/admin" on public.profiles for select using (id = (select auth.uid()) or public.is_admin());
-create policy "profiles admin update"   on public.profiles for update using (public.is_admin()) with check (public.is_admin());
+-- no client-side writes to profiles: role / access changes go through admin_set_role / admin_set_access (below)
+revoke update, insert, delete on public.profiles from anon, authenticated;
 
 -- catalog: public read of active items, admin full control
 create policy "products public read" on public.products for select using (is_active or public.is_admin());
@@ -160,6 +164,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); v_total integer; v_order uuid; v_n integer;
 begin
   if v_uid is null then raise exception 'Login required'; end if;
+  if public.my_access() <> 'active' then raise exception 'Your account is restricted - purchases are disabled. Please contact support.'; end if;
   if (select count(*) from public.orders where user_id = v_uid and status = 'pending') >= 10 then
     raise exception 'Too many unpaid orders - please complete or wait for earlier ones to be confirmed';
   end if;
@@ -360,6 +365,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); v_body text := left(trim(coalesce(p_body,'')), 1000); v_thread uuid; v_msg uuid;
 begin
   if v_uid is null then raise exception 'Login required'; end if;
+  if public.my_access() = 'banned' then raise exception 'Your account has been suspended.'; end if;
   if v_body = '' then raise exception 'Empty message'; end if;
   select id into v_thread from public.chat_threads where user_id = v_uid;
   if v_thread is null then insert into public.chat_threads(user_id) values (v_uid) returning id into v_thread; end if;
@@ -411,3 +417,49 @@ end $$;
 revoke execute on function public.chat_send(text), public.admin_chat_send(uuid,text), public.chat_mark_read(uuid), public.save_push_sub(text,text,text), public.delete_push_sub(text) from public, anon;
 grant  execute on function public.chat_send(text), public.admin_chat_send(uuid,text), public.chat_mark_read(uuid), public.save_push_sub(text,text,text), public.delete_push_sub(text) to authenticated;
 alter publication supabase_realtime add table public.chat_messages, public.chat_threads;
+
+
+-- ---------- user management (admin): roles, restrict / ban, purchase summary ----------
+create or replace function public.my_access() returns text
+language sql security definer stable set search_path = public as $$
+  select coalesce((select access from public.profiles where id = auth.uid()), 'active');
+$$;
+
+create or replace function public.admin_set_role(p_user uuid, p_role text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  if p_role not in ('user','admin') then raise exception 'Bad role'; end if;
+  if p_user = auth.uid() and p_role <> 'admin' then raise exception 'You cannot remove your own admin rights'; end if;
+  if p_role = 'admin' and exists (select 1 from public.profiles where id = p_user and access = 'banned') then
+    raise exception 'Unban this user before making them admin'; end if;
+  update public.profiles set role = p_role where id = p_user;
+  if not found then raise exception 'User not found'; end if;
+end $$;
+
+create or replace function public.admin_set_access(p_user uuid, p_access text, p_reason text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  if p_access not in ('active','restricted','banned') then raise exception 'Bad access level'; end if;
+  if p_user = auth.uid() then raise exception 'You cannot restrict your own account'; end if;
+  if p_access <> 'active' and exists (select 1 from public.profiles where id = p_user and role = 'admin') then
+    raise exception 'Remove admin rights first, then restrict this user'; end if;
+  update public.profiles set access = p_access,
+    access_reason = case when p_access = 'active' then null else left(nullif(trim(coalesce(p_reason,'')),''),300) end,
+    access_at = case when p_access = 'active' then null else now() end
+  where id = p_user;
+  if not found then raise exception 'User not found'; end if;
+end $$;
+
+create or replace function public.admin_user_summary() returns table(user_id uuid, orders bigint, paid bigint, spent bigint, last_order timestamptz)
+language plpgsql security definer stable set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admin only'; end if;
+  return query select o.user_id, count(*), count(*) filter (where o.status='paid'),
+    coalesce(sum(o.total) filter (where o.status='paid'),0)::bigint, max(o.created_at)
+  from public.orders o group by o.user_id;
+end $$;
+
+revoke execute on function public.admin_set_role(uuid,text), public.admin_set_access(uuid,text,text), public.admin_user_summary(), public.my_access() from public, anon;
+grant  execute on function public.admin_set_role(uuid,text), public.admin_set_access(uuid,text,text), public.admin_user_summary(), public.my_access() to authenticated;

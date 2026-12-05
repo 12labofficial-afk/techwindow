@@ -37,7 +37,9 @@ Deno.serve(async (req) => {
     const user = ud?.user;
     if (!user) return json({ error: "Login required" }, 401);
 
+    const { data: prof } = await db.from("profiles").select("access").eq("id", user.id).maybeSingle();
     const body = await req.json().catch(() => ({}));
+    if (body.action === "create" && prof && prof.access !== "active") return json({ error: "Your account is restricted - purchases are disabled. Please contact support." }, 403);
     const orderId = String(body.order_id || "");
     if (!UUID.test(orderId)) return json({ error: "Bad order id" }, 400);
 

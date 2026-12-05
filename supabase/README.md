@@ -35,3 +35,8 @@
 Logged-in customers can turn on reply alerts from the 🔔 button / strip inside the chat panel. Their device subscription is stored in `push_subs`
 (`save_push_sub`, any logged-in user, max 5 devices each). When an admin replies, the site calls the `chat-notify` Edge Function (`action: reply`),
 which pushes to that customer's devices only; tapping the notification opens `/?chat=1`. iPhone/iPad needs the site added to the Home Screen (iOS 16.4+).
+
+## User management (Admin -> Users)
+Search users, open **Manage** for details + full purchase history, make/remove admin, **Restrict** (can browse + chat, cannot buy) or **Ban** (cannot buy or chat).
+All changes go through `admin_set_role` / `admin_set_access` (admin-only, checked on the server): you can't demote/ban yourself, and admins must be demoted before being restricted.
+Restricted/banned users see a notice bar on the site; `place_order`, `chat_send` and the `razorpay` function enforce it.

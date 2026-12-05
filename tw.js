@@ -16,6 +16,11 @@ const within=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Err
 TW.toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(TW.toast.t);TW.toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 
 /* ---------- auth (Google only) ---------- */
+function accessBar(){
+ const a=TW.profile&&TW.profile.access;let b=document.getElementById('twBan');
+ if(!a||a==='active'){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='twBan';b.setAttribute('role','status');document.body.prepend(b)}
+ b.className=a;b.innerHTML=(a==='banned'?'⛔ <b>Your account has been suspended.</b> You can\'t place orders or use chat.':'⚠️ <b>Your account is restricted.</b> Purchases are disabled.')+(TW.profile.access_reason?' Reason: '+TW.esc(TW.profile.access_reason):'')+' Contact support if you think this is a mistake.'}
 TW.isAdmin=()=>!!TW.profile&&TW.profile.role==='admin';
 TW.onChange=f=>TW._l.push(f);
 async function loadProfile(){
@@ -25,9 +30,9 @@ async function loadProfile(){
 }
 TW.ready=(async()=>{
  if(!sb)return;
- try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile()}catch(e){}
+ try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile();accessBar()}catch(e){}
  try{const r=sessionStorage.tw_ret;if(r&&TW.user){sessionStorage.removeItem("tw_ret");const u=new URL(r);if(u.origin===location.origin&&u.href.split('#')[0]!==location.href.split('#')[0])location.replace(r)}}catch(e){}
- sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();TW._l.forEach(f=>f())},0)});
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();accessBar();TW._l.forEach(f=>f())},0)});
 })();
 TW.signIn=async()=>{
  if(!sb){TW.toast('Supabase connected nahi hai — config.js me URL & key bharo');return}

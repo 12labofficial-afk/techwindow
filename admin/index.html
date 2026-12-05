@@ -36,6 +36,12 @@ body{padding-bottom:0}
 .sw{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 12px}.sw label{display:flex;gap:8px;align-items:center;font-weight:700}.sw input{width:18px;height:18px}
 .help{color:var(--muted);font-size:12.5px;margin:-4px 0 12px}
 .mnav{display:none}
+.usearch input{width:100%;height:44px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font:inherit;background:#fff}
+.urow{grid-template-columns:48px 1fr auto;cursor:pointer}.urow h4{overflow-wrap:anywhere}.urow small{display:block;overflow-wrap:anywhere}.ust{margin-top:2px;color:var(--ink)}
+.udet{display:flex;gap:12px;align-items:center}.udet small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.ubox{margin:12px 0;padding:10px 12px;border-radius:12px;background:#f1f5ff;border:1px solid var(--line);font-size:13.5px}.ubox.warn{background:#fff1f1;border-color:#f5c2c2;color:#7f1d1d}
+.ustats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.ustats div{background:#f1f5ff;border-radius:12px;padding:10px;text-align:center}.ustats b{display:block;font-size:18px;color:var(--blue)}.ustats small{color:var(--muted);font-size:11.5px}
+.uacts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.uacts .b{flex:1 1 140px;height:42px}.uhint{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
 .bdg{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:900;display:grid;place-items:center}.bdg[hidden]{display:none}
 .mnav .bdg{position:absolute;top:0;right:max(0px,calc(50% - 22px));margin:0}
 .chat2{display:grid;grid-template-columns:320px 1fr;gap:12px;height:calc(100dvh - 230px);min-height:420px}
@@ -321,10 +327,45 @@ async function settings(){
    localStorage.removeItem('tw_settings');ok();settings()}catch(err){TW.toast(errMsg(err))}};
 }
 /* ===================== USERS ===================== */
+let ufilter='all',usearch='';
+const money=n=>TW.money(+n||0);
+function accBadge(u){return u.access==='banned'?'<span class="stt cancelled">banned</span>':u.access==='restricted'?'<span class="stt pending">restricted</span>':''}
 async function users(){
- const d=await q(sb.from('profiles').select('*').order('created_at',{ascending:false}));
- view(T('Users')+'</div><div class="rows">'+d.map(u=>`<div class="row" style="grid-template-columns:48px 1fr auto"><div class="th" style="border-radius:50%;width:44px;height:44px">${u.avatar_url?`<img src="${E(u.avatar_url)}" referrerpolicy="no-referrer" alt="">`:''}</div><div><h4>${E(u.full_name||'—')} ${u.role==='admin'?'<span class="stt paid">admin</span>':''}</h4><small>${E(u.email||'')} · joined ${new Date(u.created_at).toLocaleDateString()}</small></div><div class="acts">${u.id===TW.user.id?'':`<button class="b" data-r="${u.id}" data-to="${u.role==='admin'?'user':'admin'}">${u.role==='admin'?'Remove admin':'Make admin'}</button>`}</div></div>`).join('')+'</div>');
- document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{if(!confirm('Change role to '+b.dataset.to+'?'))return;try{await q(sb.from('profiles').update({role:b.dataset.to}).eq('id',b.dataset.r));ok();users()}catch(e){TW.toast(errMsg(e))}});
+ const [d,sm]=await Promise.all([q(sb.from('profiles').select('*').order('created_at',{ascending:false})),q(sb.rpc('admin_user_summary'))]);
+ const S={};(sm||[]).forEach(r=>S[r.user_id]=r);
+ const cnt=f=>d.filter(u=>f==='all'||(f==='admin'?u.role==='admin':u.access===f)).length;
+ const draw=()=>{
+  const t=usearch.trim().toLowerCase();
+  const l=d.filter(u=>(ufilter==='all'||(ufilter==='admin'?u.role==='admin':u.access===ufilter))&&(!t||((u.full_name||'')+' '+(u.email||'')).toLowerCase().includes(t)));
+  $('#ulist').innerHTML=l.map(u=>{const st=S[u.id]||{orders:0,paid:0,spent:0};
+   return `<div class="row urow" data-u="${u.id}"><div class="th" style="border-radius:50%;width:44px;height:44px">${u.avatar_url?`<img src="${E(u.avatar_url)}" referrerpolicy="no-referrer" alt="">`:''}</div><div style="min-width:0"><h4>${E(u.full_name||'—')} ${u.role==='admin'?'<span class="stt paid">admin</span>':''} ${accBadge(u)}</h4><small>${E(u.email||'')} · joined ${new Date(u.created_at).toLocaleDateString()}</small><small class="ust">${st.orders} orders · ${st.paid} paid · <b>${money(st.spent)}</b> spent</small></div><div class="acts"><button class="b" data-d="${u.id}">Manage</button></div></div>`}).join('')||'<div class="empty">No users found</div>';
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.stopPropagation();detail(b.dataset.d)});
+  document.querySelectorAll('.urow').forEach(r=>r.onclick=()=>detail(r.dataset.u));
+ };
+ const detail=async id=>{
+  const u=d.find(x=>x.id===id);if(!u)return;const st=S[id]||{orders:0,paid:0,spent:0},me=id===TW.user.id;
+  openSheet(`<h3>User details<button class="x" id="xx">×</button></h3><div class="udet"><div class="th" style="border-radius:50%;width:56px;height:56px;flex:none">${u.avatar_url?`<img src="${E(u.avatar_url)}" referrerpolicy="no-referrer" alt="">`:''}</div><div style="min-width:0"><h4>${E(u.full_name||'—')} ${u.role==='admin'?'<span class="stt paid">admin</span>':''} ${accBadge(u)}</h4><small>${E(u.email||'')}</small><small>Joined ${new Date(u.created_at).toLocaleString()}</small></div></div>
+  ${u.access!=='active'?`<div class="ubox warn"><b>${u.access==='banned'?'Banned':'Restricted'}</b>${u.access_at?' since '+new Date(u.access_at).toLocaleDateString():''}${u.access_reason?'<br>Reason: '+E(u.access_reason):''}</div>`:''}
+  <div class="ustats"><div><b>${st.orders}</b><small>Orders</small></div><div><b>${st.paid}</b><small>Paid</small></div><div><b>${money(st.spent)}</b><small>Total spent</small></div></div>
+  ${me?'<div class="ubox">This is your own account — role and access can\'t be changed here.</div>':`<div class="uacts">
+   ${u.role==='admin'?`<button class="b d" id="uRole" data-to="user">Remove admin</button>`:`<button class="b g" id="uRole" data-to="admin">Make admin</button>`}
+   ${u.role==='admin'?'':(u.access==='active'?`<button class="b" id="uRes">Restrict purchases</button><button class="b d" id="uBan">Ban user</button>`:`<button class="b g" id="uAct">Restore access</button>${u.access==='restricted'?'<button class="b d" id="uBan">Ban user</button>':'<button class="b" id="uRes">Set to restricted</button>'}`)}
+  </div>${u.role==='admin'?'<small class="uhint">Admins have full admin-panel rights (products, orders, users, chat, settings). Remove admin first to restrict this user.</small>':'<small class="uhint"><b>Restricted</b>: can browse and chat, but cannot buy. <b>Banned</b>: cannot buy or chat.</small>'}`}
+  <h4 style="margin:16px 0 8px">Purchase history</h4><div id="uhist" class="rows"><div class="empty">Loading…</div></div>`);
+  $('#xx').onclick=closeSheet;
+  const run=async(rpc,args,okm)=>{try{await q(sb.rpc(rpc,args));ok(okm);closeSheet();users()}catch(e){TW.toast(errMsg(e))}};
+  const R=$('#uRole');if(R)R.onclick=()=>{const to=R.dataset.to;if(confirm(to==='admin'?`Make ${u.email} an ADMIN? They will get full admin-panel rights.`:`Remove admin rights from ${u.email}?`))run('admin_set_role',{p_user:id,p_role:to},to==='admin'?'Now an admin ✓':'Admin removed')};
+  const Rs=$('#uRes');if(Rs)Rs.onclick=()=>{const r=prompt('Restrict purchases for '+u.email+'. Reason (optional, shown to the user):','');if(r!==null)run('admin_set_access',{p_user:id,p_access:'restricted',p_reason:r},'User restricted')};
+  const Bn=$('#uBan');if(Bn)Bn.onclick=()=>{const r=prompt('BAN '+u.email+' — they cannot buy or chat. Reason (optional, shown to the user):','');if(r!==null)run('admin_set_access',{p_user:id,p_access:'banned',p_reason:r},'User banned')};
+  const Ac=$('#uAct');if(Ac)Ac.onclick=()=>{if(confirm('Restore full access for '+u.email+'?'))run('admin_set_access',{p_user:id,p_access:'active',p_reason:null},'Access restored ✓')};
+  try{const o=await q(sb.from('orders').select('*,order_items(*),payments(*)').eq('user_id',id).order('created_at',{ascending:false}).limit(200));
+   const h=$('#uhist');if(h)h.innerHTML=o.map(x=>{const py=(x.payments||[])[0]||{};return `<div class="ord"><div class="hd"><b>#${E(x.id.slice(0,8).toUpperCase())} · ${money(x.total)}</b><span class="stt ${x.status}">${x.status}</span></div><small>${new Date(x.created_at).toLocaleString()}${py.provider?' · '+E(py.provider):''}${py.txn_ref?' · ref '+E(py.txn_ref):''}</small><div>${(x.order_items||[]).map(i=>E(i.title)+' ('+money(i.price)+')').join(' · ')}</div></div>`}).join('')||'<div class="empty">No purchases yet</div>'}
+  catch(e){const h=$('#uhist');if(h)h.innerHTML='<div class="empty">Could not load history</div>'}
+ };
+ view(T('Users')+`<small style="color:var(--muted)">${d.length} total</small></div><div class="usearch"><input id="usq" type="search" placeholder="Search name or email…" value="${E(usearch)}" aria-label="Search users"></div><div class="chips">${[['all','All'],['admin','Admins'],['restricted','Restricted'],['banned','Banned']].map(([k,n])=>`<button class="cat ${ufilter===k?'on':''}" data-uf="${k}">${n} (${cnt(k)})</button>`).join('')}</div><div class="rows" id="ulist"></div>`);
+ $('#usq').oninput=e=>{usearch=e.target.value;draw()};
+ document.querySelectorAll('[data-uf]').forEach(b=>b.onclick=()=>{ufilter=b.dataset.uf;users()});
+ draw();
 }
 const VIEWS={dash,products,banners,orders,chat,testi,settings,users};
 start();

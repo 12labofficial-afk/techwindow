@@ -177,3 +177,5 @@ html:before{content:"";position:fixed;z-index:-1;pointer-events:none;top:0;botto
  animation:twGrid 4s linear infinite;will-change:transform}
 @keyframes twGrid{from{transform:translate3d(0,0,0)}to{transform:translate3d(34px,0,0)}}
 @media(prefers-reduced-motion:reduce){html:before{animation:none}}
+#twBan{padding:9px 14px;font-size:13px;text-align:center;line-height:1.35;border-bottom:1px solid #f5c2c2;background:#fff1f1;color:#7f1d1d}
+#twBan.restricted{background:#fff8e1;border-color:#f1dfa0;color:#5c4400}
