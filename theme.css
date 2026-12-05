@@ -2,7 +2,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);min-height:100vh;background-color:var(--bg);
- background-image:linear-gradient(rgba(120,150,210,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,210,.13) 1px,transparent 1px);background-size:34px 34px;position:relative}
+ position:relative}
 body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%}
 body:before{right:-180px;top:-210px;width:560px;height:360px;background:radial-gradient(closest-side,#7db0ff,#3b82f6 55%,transparent 72%);opacity:.55;transform:rotate(-18deg)}
 body:after{left:-200px;bottom:-230px;width:560px;height:340px;background:radial-gradient(closest-side,#7db0ff,#2563eb 55%,transparent 72%);opacity:.5;transform:rotate(-14deg)}
@@ -71,7 +71,7 @@ footer .soc a{padding:8px 15px;border-radius:999px;border:1px solid var(--line);
 /* ===== App / PWA layer ===== */
 :root{--hh:68px;--nav:64px;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px)}
 html{-webkit-text-size-adjust:100%;overflow-x:hidden}
-body{overflow-x:hidden;overscroll-behavior-y:none}
+body{overscroll-behavior-y:none}
 .hdr{padding-top:var(--sat);height:calc(var(--hh) + var(--sat))}
 .bnav{display:none}
 .wrap,.cats,.hero,.subs,.srch,main{max-width:1440px}
@@ -171,7 +171,9 @@ body{overflow-x:hidden;overscroll-behavior-y:none}
 .chat-ask[hidden]{display:none}.chat-ask span{flex:1;line-height:1.3}
 .chat-askgo{height:30px;padding:0 12px;border-radius:9px;background:var(--yel);font-weight:800;font-size:12.5px;box-shadow:0 2px 0 #d49a0a}
 .chat-askx{width:26px;height:26px;border-radius:50%;font-size:18px;color:#8a6d00}
-/* checked grid background drifts left -> right in a seamless loop (one tile = 34px) */
-@keyframes twGrid{from{background-position:0 0}to{background-position:34px 0}}
-body{animation:twGrid 4s linear infinite}
-@media(prefers-reduced-motion:reduce){body{animation:none}}
+/* checked grid drifts left -> right (seamless, one tile = 34px). Runs on a fixed layer via transform (GPU only) so it never affects scrolling */
+html:before{content:"";position:fixed;z-index:-1;pointer-events:none;top:0;bottom:0;left:-34px;right:0;
+ background-image:linear-gradient(rgba(120,150,210,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,210,.13) 1px,transparent 1px);background-size:34px 34px;
+ animation:twGrid 4s linear infinite;will-change:transform}
+@keyframes twGrid{from{transform:translate3d(0,0,0)}to{transform:translate3d(34px,0,0)}}
+@media(prefers-reduced-motion:reduce){html:before{animation:none}}

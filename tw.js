@@ -26,11 +26,15 @@ async function loadProfile(){
 TW.ready=(async()=>{
  if(!sb)return;
  try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile()}catch(e){}
+ try{const r=sessionStorage.tw_ret;if(r&&TW.user){sessionStorage.removeItem("tw_ret");const u=new URL(r);if(u.origin===location.origin&&u.href.split('#')[0]!==location.href.split('#')[0])location.replace(r)}}catch(e){}
  sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();TW._l.forEach(f=>f())},0)});
 })();
 TW.signIn=async()=>{
  if(!sb){TW.toast('Supabase connected nahi hai — config.js me URL & key bharo');return}
- const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
+ // Always send Google back to the site ROOT (one URL to whitelist in Supabase), then return to the page the user was on.
+ let root=location.origin+'/';try{const sc=[...document.scripts].find(x=>/(^|\/)tw\.js(\?|$)/.test(x.getAttribute('src')||''));if(sc)root=new URL('./',sc.src).href}catch(e){}
+ try{sessionStorage.tw_ret=location.href.split('#')[0]}catch(e){}
+ const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:root}});
  if(error)TW.toast(error.message);
 };
 TW.signOut=async()=>{if(sb)await sb.auth.signOut();TW.user=null;TW.profile=null;TW._l.forEach(f=>f())};
