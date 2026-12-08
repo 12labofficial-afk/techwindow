@@ -135,7 +135,7 @@ async function prodForm(p){
  <div class="fld"><label>Badge label</label><input name="label" value="${E(p.label)}" placeholder="e.g. 100+ Premium"></div>
  <div class="fld"><label>Price ₹ *</label><input name="price" type="number" min="0" required value="${p.price}"></div>
  <div class="fld"><label>Original price ₹ (strike-through)</label><input name="original_price" type="number" min="0" value="${p.original_price}"></div>
- <div class="fld full"><label>Image URL</label><input name="image_url" value="${E(p.image_url)}"></div>
+ <div class="fld full"><label>Image URL</label><input name="image_url" value="${E(p.image_url)}"><small class="uhint" id="imgst"></small></div>
  <div class="fld full"><label>…or upload image</label><input type="file" id="up" accept="image/*"></div>
  <div class="fld full"><label>Bullet points (one per line)</label><textarea name="points">${E((p.points||[]).join('\n'))}</textarea></div>
  <div class="fld full"><label>Description</label><textarea name="description">${E(p.description)}</textarea></div>
@@ -146,7 +146,7 @@ async function prodForm(p){
  <div style="display:flex;gap:10px"><button type="button" class="b" id="cx" style="flex:1;height:44px">Cancel</button><button class="btn-y" style="flex:2;justify-content:center">Save product</button></div></form>`);
  $('#xx').onclick=$('#cx').onclick=closeSheet;
  const f=$('#pf');
- f.image_url.oninput=()=>$('#pv').style.backgroundImage=`url('${f.image_url.value}')`;
+ watchImg(f.image_url,$('#imgst'),$('#pv'));
  $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path=Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
   const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
  f.onsubmit=async e=>{e.preventDefault();const v=f,price=+v.price.value;
@@ -263,20 +263,32 @@ async function banners(){
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>bannerForm(d.find(x=>x.id===b.dataset.e)));
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this banner?'))return;try{await q(sb.from('banners').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_banners');ok('Deleted');banners()}catch(e){TW.toast(errMsg(e))}});
 }
+function watchImg(inp,st,prev){
+ let t,n=0;
+ const run=()=>{clearTimeout(t);t=setTimeout(()=>{
+  const u=TW.safeUrl(inp.value);const id=++n;st.className='uhint';
+  if(!u){st.textContent=inp.value.trim()?'⚠️ Link must start with https://':'';st.dataset.ok=inp.value.trim()?'0':'';return}
+  const page=/^https?:\/\/(www\.)?(ibb\.co|imgur\.com\/(a\/|gallery\/)?[\w]+$|postimg\.cc|drive\.google\.com|photos\.app\.goo\.gl|pin\.it|pinterest\.)/i.test(u)&&!/\.(png|jpe?g|webp|gif|avif|svg)(\?|$)/i.test(u);
+  st.textContent='Checking image…';st.dataset.ok='';
+  const im=new Image();im.onload=()=>{if(id!==n)return;st.textContent='✓ Image loads fine';st.style.color='var(--grn)';st.dataset.ok='1';if(prev)prev.style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`};
+  im.onerror=()=>{if(id!==n)return;st.style.color='var(--red)';st.dataset.ok='0';st.innerHTML=page?'✗ This is a <b>web-page link</b>, not an image. Open it and copy the <b>Direct link</b> (starts with <b>https://i.ibb.co/…</b> and ends in .png/.jpg) — or use <b>upload</b> below.':'✗ Image could not be loaded from this link. Use a direct image link (ends in .png/.jpg/.webp), or upload the image below.'};
+  im.src=u},350)};
+ inp.addEventListener('input',run);run()}
 function bannerForm(b){
  b=b||{image_url:'',link_url:'',title:'',sort_order:0,is_active:true};
  openSheet(`<h3>${b.id?'Edit banner':'New banner'}<button class="x" id="xx">×</button></h3><form id="bf"><div class="prev" id="pv" style="background-image:url('${E(TW.safeUrl(b.image_url))}')"></div>
- <div class="fld"><label>Image URL * (16:9)</label><input name="image_url" required value="${E(b.image_url)}" placeholder="https://…"></div>
+ <div class="fld"><label>Image URL * (16:9)</label><input name="image_url" required value="${E(b.image_url)}" placeholder="https://…"><small class="uhint" id="imgst"></small></div>
  <div class="fld"><label>…or upload image</label><input type="file" id="up" accept="image/*"></div>
  <div class="fld"><label>Click link (optional)</label><input name="link_url" value="${E(b.link_url)}" placeholder="https://… or store/index.html?c=Courses"></div>
  <div class="form2"><div class="fld"><label>Title / alt text</label><input name="title" value="${E(b.title)}"></div><div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${b.sort_order}"></div></div>
  <div class="sw"><label><input type="checkbox" name="is_active" ${b.is_active?'checked':''}> Visible</label></div>
  <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
  $('#xx').onclick=$('#cx').onclick=closeSheet;
- const f=$('#bf');f.image_url.oninput=()=>$('#pv').style.backgroundImage=`url('${E(TW.safeUrl(f.image_url.value))}')`;
+ const f=$('#bf');watchImg(f.image_url,$('#imgst'),$('#pv'));
  $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
-  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
+  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;f.image_url.dispatchEvent(new Event('input'));ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
  f.onsubmit=async e=>{e.preventDefault();const img=TW.safeUrl(f.image_url.value.trim());if(!img){TW.toast('Enter a valid http(s) image link');return}
+  if($('#imgst').dataset.ok==='0'&&!confirm('This image link does not load (it may be a web-page link). Save anyway?'))return;
   const lk=f.link_url.value.trim();if(lk&&!TW.safeUrl(lk)&&!/^[\w\-./?=&#%]+$/.test(lk)){TW.toast('Link must be http(s) or a site path');return}
   const row={image_url:img,link_url:lk,title:f.title.value.trim(),sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
   try{await q(b.id?sb.from('banners').update(row).eq('id',b.id):sb.from('banners').insert(row));localStorage.removeItem('tw_banners');ok();closeSheet();banners()}catch(err){TW.toast(errMsg(err))}};
