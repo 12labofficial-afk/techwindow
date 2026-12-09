@@ -281,12 +281,19 @@ window.TW_SEED={
   "yt_channel_id": "",
   "yt_handle": "",
   "yt_api_key": "",
-  "social_facebook": "",
-  "social_instagram": "",
-  "social_youtube": "",
-  "social_x": "",
+  "community_on": "1",
+  "community_title": "Join our community",
+  "community_text": "Follow us and join our groups for free resources, updates, offers and help from other animators.",
   "social_whatsapp": "",
+  "social_whatsapp_on": "1",
   "social_telegram": "",
+  "social_telegram_on": "1",
+  "social_instagram": "",
+  "social_instagram_on": "1",
+  "social_facebook": "",
+  "social_facebook_on": "1",
+  "social_youtube": "",
+  "social_youtube_on": "1",
   "footer_text": "© Tech Window 2025 · The Animation Zone"
  }
 };

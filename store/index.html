@@ -38,7 +38,7 @@ main{max-width:1440px;margin:auto;padding:6px 20px 90px}
 <div class="bar"><div class="srch"><div class="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="q" placeholder="Search courses, backgrounds, characters…" autocomplete="off"></div>
  <select id="sort" aria-label="Sort"><option value="rec">Popular</option><option value="new">Newest</option><option value="lo">Price ↑</option><option value="hi">Price ↓</option></select></div><div class="cats" id="cats"></div></div>
 <main id="main"></main>
-<footer>© Tech Window 2025 · The Animation Zone</footer>
+<footer><div class="soc" id="soc"></div>© Tech Window 2025 · The Animation Zone</footer>
 <div class="ov" id="ov"></div>
 <aside class="sheet bot" id="pSheet"><div class="sh"><span id="pCat"></span><button class="x" data-close>×</button></div><div class="sb pv" id="pBody"></div><div class="sbar" id="pBar"></div></aside>
 <aside class="sheet rt" id="cSheet"><div class="sh">Your Cart<button class="x" data-close>×</button></div><div class="sb" id="cBody"></div><div class="tot" id="cTot"></div><div class="sbar"><button class="btn-y" id="checkout">Checkout ›</button></div></aside>
@@ -158,6 +158,7 @@ async function refreshOwned(){S.owned=await TW.ownedIds();render()}
 let sigP='';
 function setData(st,pr){
  S.settings=st;
+ const so=document.getElementById('soc');if(so)so.innerHTML=TW.socialIcons(st);
  if(JSON.stringify(pr)!==sigP){sigP=JSON.stringify(pr);S.P=pr;S.cart=S.cart.filter(id=>pr.some(p=>p.id===id));if(!cats().includes(S.cat))S.cat='All';render()}
 }
 setData(TW.cache.settings(),TW.cache.products());               // instant: cached / demo data (no empty flash)

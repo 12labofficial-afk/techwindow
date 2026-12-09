@@ -67,6 +67,23 @@ TW.settings=()=>load('settings',async()=>{
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
 TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
+
+/* ---------- community / social links (managed in Admin → Settings → Join our community) ---------- */
+const SVG=b=>`<svg viewBox="0 0 24 24" aria-hidden="true">${b}</svg>`;
+TW.SOCIALS=[
+ {k:'whatsapp',name:'WhatsApp',cta:'Join group',color:'#25d366',ph:'WhatsApp group / channel invite link, or phone number',svg:SVG('<path d="M20 11.5A8 8 0 0 1 8.2 18.5L4 20l1.5-4A8 8 0 1 1 20 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3 2.5 5.5 5.5 6l1.3-1.3-1.9-.9-.8.8c-1-.4-1.8-1.2-2.2-2.2l.8-.8-.9-1.9z" fill="currentColor"/>')},
+ {k:'telegram',name:'Telegram',cta:'Join channel',color:'#229ed9',ph:'https://t.me/yourchannel (or @yourchannel)',svg:SVG('<path d="M21.5 4.5L2.8 11.7c-.8.3-.8 1.3 0 1.6l4.6 1.6 1.8 5.4c.2.6 1 .8 1.4.3l2.5-2.6 4.7 3.5c.5.4 1.2.1 1.4-.5l3.1-14.6c.2-.8-.5-1.5-1.3-1.2zM9 14l9-6-6.4 7z" fill="currentColor"/>')},
+ {k:'instagram',name:'Instagram',cta:'Follow us',color:'linear-gradient(45deg,#f9a825,#e1306c 55%,#833ab4)',ph:'https://instagram.com/yourpage (or @yourpage)',svg:SVG('<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/>')},
+ {k:'facebook',name:'Facebook',cta:'Follow us',color:'#1877f2',ph:'https://facebook.com/yourpage or group link',svg:SVG('<path d="M14 8h3V4.5h-3A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.7l.5-3.5H13V9a1 1 0 0 1 1-1z" fill="currentColor"/>')},
+ {k:'youtube',name:'YouTube',cta:'Subscribe',color:'#ff0000',ph:'https://youtube.com/@yourchannel',svg:SVG('<rect x="2.5" y="5" width="19" height="14" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>')}];
+TW.socialUrl=(k,v)=>{v=String(v||'').trim();if(!v)return '';
+ if(/^https?:\/\//i.test(v))return v;
+ if(k==='whatsapp'&&/^\+?[\d\s\-]{8,18}$/.test(v))return 'https://wa.me/'+v.replace(/\D/g,'');
+ if(/^@?[\w.]{2,60}$/.test(v)){const h=v.replace(/^@/,'');return {telegram:'https://t.me/'+h,instagram:'https://instagram.com/'+h,facebook:'https://facebook.com/'+h,youtube:'https://youtube.com/@'+h}[k]||''}
+ return ''};
+TW.socials=S=>S.community_on==='0'?[]:TW.SOCIALS.filter(x=>S['social_'+x.k+'_on']!=='0').map(x=>Object.assign({url:TW.socialUrl(x.k,S['social_'+x.k])},x)).filter(x=>x.url);
+TW.socialIcons=S=>TW.socials(S).map(x=>`<a class="si-ic" style="--c:${x.color}" href="${TW.esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="${x.name}" title="${x.name}">${x.svg}</a>`).join('');
+
 /* ---------- orders ---------- */
 TW.placeOrder=async ids=>{const {data,error}=await sb.rpc('place_order',{p_ids:ids});if(error)throw error;return data};
 TW.submitRef=async(id,ref)=>{const {error}=await sb.rpc('submit_payment_ref',{p_order:id,p_ref:ref});if(error)throw error};

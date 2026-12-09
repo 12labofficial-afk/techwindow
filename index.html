@@ -66,6 +66,7 @@
  <div class="sec"><div><small>Popular Products</small><h2>Most Selling</h2></div><a class="all" href="store/index.html">View all →</a></div><div class="grid" id="prods"></div>
  <div class="sec" hidden><div><small>Testimonials</small><h2>What Our Students Say</h2></div></div><div class="tests" id="tst"></div>
 </div>
+<section class="comm" id="commBox" hidden aria-label="Join our community"><div class="sh"><small>Find us</small><h2 id="commT">Join our community</h2><p id="commP"></p></div><div class="cg" id="commG"></div></section>
 <section class="cta2"><h2>Ready to start animating?</h2><p>Grab premium assets or join a free demo class today.</p><a class="btn-y" href="store/index.html" style="display:inline-flex"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Browse the Store ›</a></section>
 <footer><div class="soc" id="soc"></div><span id="fText">© Tech Window 2025 · The Animation Zone</span></footer>
 <nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="store/index.html"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.2 12.2a1 1 0 01-1 .8H6.2a1 1 0 01-1-.8zM8 7a4 4 0 018 0"/></svg><span>Shop</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><a href="store/index.html?orders=1"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></a><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
@@ -102,8 +103,10 @@ function renderSettings(S){
  $('#hTitle').innerHTML=E(S.hero_title||'').replace(/\*\*(.+?)\*\*/g,'<em>$1</em>');
  $('#hText').textContent=S.hero_text||'';
  $('#fText').textContent=S.footer_text||'';
- const soc=[['facebook','Facebook'],['instagram','Instagram'],['youtube','YouTube'],['x','X'],['whatsapp','WhatsApp'],['telegram','Telegram']];
- $('#soc').innerHTML=soc.filter(x=>TW.safeUrl(S['social_'+x[0]])).map(x=>`<a href="${E(TW.safeUrl(S['social_'+x[0]]))}" target="_blank" rel="noopener">${x[1]}</a>`).join('');
+ $('#soc').innerHTML=TW.socialIcons(S);
+ const cs=TW.socials(S);$('#commBox').hidden=!cs.length;
+ $('#commT').textContent=S.community_title||'Join our community';$('#commP').textContent=S.community_text||'';
+ $('#commG').innerHTML=cs.map(x=>`<a class="cc" style="--c:${x.color}" href="${E(x.url)}" target="_blank" rel="noopener noreferrer"><span class="ci2">${x.svg}</span><span class="ct"><b>${x.name}</b><small>${x.cta}</small></span><span class="ca">›</span></a>`).join('');
  statInit(S);
  if(S.yt_channel_id||S.yt_handle)subs(S);
  if(S.yt_handle||S.yt_channel_id)$('#subBtn').href=S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):'https://www.youtube.com/channel/'+S.yt_channel_id;
