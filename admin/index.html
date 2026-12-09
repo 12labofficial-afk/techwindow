@@ -36,6 +36,7 @@ body{padding-bottom:0}
 .sw{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 12px}.sw label{display:flex;gap:8px;align-items:center;font-weight:700}.sw input{width:18px;height:18px}
 .help{color:var(--muted);font-size:12.5px;margin:-4px 0 12px}
 .mnav{display:none}
+.mtop{display:none}
 .socrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
 .sico{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--c)}.sico svg{width:24px;height:24px}
 .sbody{flex:1;min-width:0}.sbody input{width:100%;height:42px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font:inherit}
@@ -66,8 +67,12 @@ body{padding-bottom:0}
 .cfm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.cfm input{flex:1;min-width:0;height:44px;border-radius:14px;border:1px solid var(--line);padding:0 14px;font-size:16px;outline:none}.cfm input:focus{border-color:var(--blue2)}
 .pushrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pushrow small{color:var(--muted);flex:1;min-width:200px}
 @media(max-width:820px){
- .chat2{grid-template-columns:1fr;height:calc(100dvh - 360px);min-height:300px}.chat2.has-cur{height:calc(100dvh - 190px)}.mhide{display:none}.chat2 .cconv{display:none}.chat2.has-cur .clist{display:none}.chat2.has-cur .cconv{display:flex}.chd .bk{display:inline-flex}
+ .chat2{grid-template-columns:1fr;height:calc(100dvh - 420px);min-height:300px}.chat2.has-cur{height:calc(100dvh - 250px)}.mhide{display:none}.chat2 .cconv{display:none}.chat2.has-cur .clist{display:none}.chat2.has-cur .cconv{display:flex}.chd .bk{display:inline-flex}
  .ad{grid-template-columns:1fr}.side{display:none}.main{padding:14px 14px 90px}
+ .mtop{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:55;padding:8px 12px calc(8px);padding-top:calc(8px + env(safe-area-inset-top,0px));background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+ .mtop .logo{flex:1;min-width:0;margin:0}.mtop .logo .lt b{font-size:15px}.mtop .logo .lt i{font-size:10.5px}
+ .mtop .site{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;background:var(--blue);color:#fff;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 4px 10px -3px rgba(29,78,216,.6)}
+ .mtop .out{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-size:16px;flex:none}
  .mnav{display:flex;position:fixed;margin:0;gap:0;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 2px calc(6px + var(--sab));overflow:hidden}
  .mnav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:800;color:var(--muted);padding:4px 1px}.mnav .on{color:var(--blue)}.mnav i{font-style:normal;font-size:20px}.mnav .ml{font-size:9px;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .row{grid-template-columns:56px 1fr}.row .acts{grid-column:1/-1;justify-content:flex-start}
@@ -101,9 +106,9 @@ function shell(){
  const side=TABS.map(t=>`<button class="tab" data-t="${t[0]}"><span>${t[1]}</span>${t[2]}${bd(t)}</button>`).join('');
  const SH={dash:'Home',products:'Shop',banners:'Banner',orders:'Orders',chat:'Chat',testi:'Reviews',settings:'Setup',users:'Users'};
  const mn=TABS.map(t=>`<button data-t="${t[0]}" style="position:relative"><i>${t[1]}</i><span class="ml">${SH[t[0]]||t[2]}</span>${bd(t)}</button>`).join('');
- root.innerHTML=`<div class="ad"><aside class="side"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a>${side}<div style="flex:1"></div><a class="tab" href="../index.html">🌐 View site</a><button class="tab" id="lo">🚪 Logout</button></aside><main class="main" id="view"></main></div><nav class="mnav">${mn}</nav><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
+ root.innerHTML=`<header class="mtop"><a class="logo" href="../index.html" aria-label="Back to site"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a><a class="site" href="../index.html" id="mSite">🌐 View site</a><button class="out" id="mLo" aria-label="Logout" title="Logout">🚪</button></header><div class="ad"><aside class="side"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a>${side}<div style="flex:1"></div><a class="tab" href="../index.html">🌐 View site</a><button class="tab" id="lo">🚪 Logout</button></aside><main class="main" id="view"></main></div><nav class="mnav">${mn}</nav><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
- $('#lo').onclick=()=>TW.signOut().then(()=>location.reload());
+ $('#lo').onclick=$('#mLo').onclick=()=>TW.signOut().then(()=>location.reload());
  $('#sh').addEventListener('mousedown',e=>{if(e.target.id==='sh')closeSheet()});
 }
 function go(t){tab=t;location.hash=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#view').innerHTML='<div class="empty">Loading…</div>';VIEWS[t]().catch(e=>{$('#view').innerHTML='<div class="empty"><b>Error</b>'+E(errMsg(e))+'</div>'})}
