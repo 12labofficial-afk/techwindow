@@ -213,3 +213,8 @@ footer .soc{gap:12px}footer .soc a.si-ic{padding:0;border:0;background:var(--c);
 .cc .ca{font-size:24px;color:var(--blue);font-weight:900}
 @media(max-width:560px){.comm{padding:0 14px}.cg{grid-template-columns:1fr 1fr;gap:10px}.cc{padding:11px;gap:9px;border-radius:16px}.cc .ci2{width:40px;height:40px;border-radius:12px}.cc .ci2 svg{width:22px;height:22px}.cc b{font-size:14px}.cc .ca{display:none}}
 @media(max-width:340px){.cg{grid-template-columns:1fr}}
+
+/* real Tech Window logo emblem (transparent PNG) replaces the CSS "TW" badge everywhere */
+.tw{background:url(icons/logo-emblem.png) center/contain no-repeat;border:0;box-shadow:none;color:transparent;font-size:0;text-indent:-9999px;overflow:hidden;filter:drop-shadow(0 2px 5px rgba(16,33,63,.35))}
+.logo .tw{width:46px;height:46px}
+@media(max-width:820px){.logo .tw{width:40px;height:40px}}
