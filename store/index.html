@@ -93,27 +93,39 @@ async function checkout(ids){
  if(!ids.length)return toast('Nothing to buy');
  if(!TW.configured)return toast('Backend (Supabase) abhi connected nahi hai');
  await TW.ready;
- if(!TW.user){closeAll();return TW.loginModal('Login with Google to place your order.')}
+ if(!TW.user){closeAll();return TW.loginModal('Login with Google to buy.')}
+ if(!TW.rzpOn(S.settings))return toast('Online payment is not available right now. Please try again later.');
+ const btn=$('#checkout');
  try{
-  $('#checkout').disabled=true;
+  btn.disabled=true;toast('Opening secure payment…');
   const oid=await TW.placeOrder(ids);
-  S.cart=S.cart.filter(i=>!ids.includes(i));saveCart();render();
-  const [ord]=(await TW.myOrders()).filter(o=>o.id===oid);
-  closeAll();setTimeout(()=>payView(ord),60);
- }catch(e){toast(e.message||'Order failed')}finally{$('#checkout').disabled=false}
+  S.cart=S.cart.filter(i=>!ids.includes(i));saveCart();render();closeAll();
+  await payNow(oid);
+ }catch(e){toast(e.message||'Order failed')}finally{btn.disabled=false}
+}
+/* opens Razorpay straight away; the order unlocks automatically (checkout signature + webhook), then the buyer gets the files */
+async function payNow(id){
+ try{
+  const r=await TW.rzpPay(id);
+  if(r==='dismissed'){toast('Payment not completed');return showOrder(id)}
+  toast('Confirming payment…');
+  let ord;for(let i=0;i<8;i++){ord=(await TW.myOrders()).find(x=>x.id===id);if(ord&&ord.status==='paid')break;await new Promise(z=>setTimeout(z,2500))}
+  await refreshOwned();
+  if(ord&&ord.status==='paid')toast('Payment successful ✓');
+  return showOrder(id)
+ }catch(err){toast(err.message||'Payment failed');return showOrder(id)}
+}
+async function showOrder(id){
+ try{const o=(await TW.myOrders()).find(x=>x.id===id);if(!o)return;S.cur=[o];if(o.status==='paid')S.files=await TW.downloads();closeAll();setTimeout(()=>payView(o),60)}catch(e){}
 }
 function payView(o){
- const st=S.settings,pay=(o.payments||[])[0]||{};
- const wa=(st.whatsapp||'').replace(/\D/g,'');
- $('#oBody').innerHTML=`<div style="text-align:center"><div class="stt ${o.status}">${o.status}</div><h3 style="font-size:26px;margin:8px 0;color:var(--blue)">${f(o.total)}</h3><small style="color:var(--muted)">Order #${E(o.id.slice(0,8).toUpperCase())}</small></div>
- <div class="ci" style="display:block">${(o.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span>${E(i.title)}</span><b>${f(i.price)}</b></div>`).join('')}</div>
- ${o.status==='pending'&&TW.rzpOn(st)?`<button class="btn-y" id="rzpBtn" data-rzp="${E(o.id)}" style="width:100%;justify-content:center;margin:14px 0 6px">Pay ${f(o.total)} securely ›</button><small style="display:block;text-align:center;color:var(--muted)">UPI · Cards · NetBanking · Wallets — access unlocks automatically</small>`:''}
- ${o.status==='pending'?`${TW.rzpOn(st)?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:var(--blue)">Pay manually via UPI instead</summary>':''}<p style="margin:14px 0;color:var(--muted)">${E(st.payment_note||'')}</p>
- ${st.upi_id?`<div class="fld"><label>Pay to UPI ID</label><input readonly value="${E(st.upi_id)}" onclick="this.select()"></div>`:''}
- <div class="fld"><label>Transaction / UTR number</label><input id="refIn" placeholder="e.g. 4123 4567 8901" value="${E(pay.txn_ref||'')}"></div>
- <button class="btn-y" id="refBtn" data-ref="${E(o.id)}" style="width:100%;justify-content:center">Submit payment details</button>
- ${wa?`<a class="btn-y btn-w" style="width:100%;justify-content:center;margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hi, I paid for order #'+o.id.slice(0,8).toUpperCase()+' ('+f(o.total)+')')}">Send screenshot on WhatsApp</a>`:''}${TW.rzpOn(st)?'</details>':''}`:''}
- ${o.status==='paid'?'<p style="margin:14px 0;color:var(--grn);font-weight:800">Payment confirmed ✓ — your access is unlocked in My Orders.</p>':''}`;
+ const st=S.settings,paid=o.status==='paid';
+ const items=(o.order_items||[]).map(i=>{const u=paid&&S.files[i.product_id];return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span>${E(i.title)}</span>${u?`<a class="btn-y" style="height:36px;font-size:13px;flex:none" target="_blank" rel="noopener" href="${E(u)}">Download ›</a>`:`<b>${f(i.price)}</b>`}</div>`}).join('');
+ $('#oBody').innerHTML=`<div style="text-align:center"><div class="stt ${o.status}">${paid?'paid ✓':o.status}</div><h3 style="font-size:26px;margin:8px 0;color:var(--blue)">${f(o.total)}</h3><small style="color:var(--muted)">Order #${E(o.id.slice(0,8).toUpperCase())}</small></div>
+ <div class="ci" style="display:block">${items}</div>
+ ${paid?`<p style="margin:14px 0;color:var(--grn);font-weight:800;text-align:center">Payment confirmed ✓ — your purchase is unlocked.${(o.order_items||[]).some(i=>!S.files[i.product_id])?' If a download button is missing, open <b>My Orders</b> or contact support — the link is added there.':' Your files are ready above; you can also find them anytime in <b>My Orders</b>.'}</p>`:''}
+ ${o.status==='pending'?(TW.rzpOn(st)?`<button class="btn-y" id="rzpBtn" data-rzp="${E(o.id)}" style="width:100%;justify-content:center;margin:14px 0 6px">Pay ${f(o.total)} securely ›</button><small style="display:block;text-align:center;color:var(--muted)">UPI · Cards · NetBanking · Wallets — your files unlock automatically after payment</small>`:'<p style="margin:14px 0;color:var(--muted);text-align:center">Online payment is not available right now. Please try again later.</p>'):''}
+ ${o.status==='cancelled'||o.status==='refunded'?`<p style="margin:14px 0;color:var(--muted);text-align:center">This order is ${o.status}.</p>`:''}`;
  open('#oSheet')}
 async function orders(){
  if(!TW.configured)return toast('Backend (Supabase) abhi connected nahi hai');
@@ -123,9 +135,9 @@ async function orders(){
  try{
   const o=await TW.myOrders();S.files=await TW.downloads();S.cur=o;
   $('#bBody').innerHTML=o.length?o.map(x=>`<div class="ci" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Order #${E(x.id.slice(0,8).toUpperCase())}</b><span class="stt ${x.status}">${x.status}</span></div>
-   <small style="color:var(--muted)">${new Date(x.created_at).toLocaleString()} · ${f(x.total)}${x.payments&&x.payments[0]&&x.payments[0].txn_ref?' · Ref: '+E(x.payments[0].txn_ref):''}</small>
-   ${(x.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><span>${E(i.title)}</span>${x.status==='paid'&&S.files[i.product_id]?`<a class="btn-y" style="height:32px;font-size:13px" target="_blank" rel="noopener" href="${E(S.files[i.product_id])}">Open ›</a>`:`<b>${f(i.price)}</b>`}</div>`).join('')}
-   ${x.status==='pending'?`<button class="btn-y" style="margin-top:8px;height:36px;font-size:13px" data-pay="${E(x.id)}">Complete payment</button>`:''}</div>`).join(''):'<div class="empty"><b>No orders yet</b>Items you buy will show up here.</div>';
+   <small style="color:var(--muted)">${new Date(x.created_at).toLocaleString()} · ${f(x.total)}</small>
+   ${(x.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><span>${E(i.title)}</span>${x.status==='paid'&&S.files[i.product_id]?`<a class="btn-y" style="height:32px;font-size:13px" target="_blank" rel="noopener" href="${E(S.files[i.product_id])}">Download ›</a>`:`<b>${f(i.price)}</b>`}</div>`).join('')}
+   ${x.status==='pending'?`<button class="btn-y" style="margin-top:8px;height:36px;font-size:13px" data-pay="${E(x.id)}">Pay now ›</button>`:''}</div>`).join(''):'<div class="empty"><b>No orders yet</b>Items you buy will show up here.</div>';
  }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load orders</b>'+E(e.message||'')+'</div>'}
 }
 document.addEventListener('click',async e=>{const t=e.target;let el;
@@ -134,18 +146,8 @@ document.addEventListener('click',async e=>{const t=e.target;let el;
  if(el=t.closest('[data-buy]')){closeAll();return checkout([el.dataset.buy])}
  if(el=t.closest('[data-rm]')){S.cart=S.cart.filter(i=>i!==el.dataset.rm);saveCart();render();return cart()}
  if(el=t.closest('[data-cat]')){S.cat=el.dataset.cat;return render()}
- if(el=t.closest('[data-pay]')){const o=(S.cur||[]).find(x=>x.id===el.dataset.pay);closeAll();return o&&payView(o)}
- if(el=t.closest('[data-rzp]')){
-  const id=el.dataset.rzp;el.disabled=true;
-  try{
-   const r=await TW.rzpPay(id);
-   if(r==='dismissed'){toast('Payment cancelled');el.disabled=false;return}
-   toast('Confirming payment…');
-   let ord;for(let i=0;i<8;i++){ord=(await TW.myOrders()).find(x=>x.id===id);if(ord&&ord.status==='paid')break;await new Promise(z=>setTimeout(z,2500))}
-   if(ord){S.cur=[ord];payView(ord);if(ord.status==='paid')toast('Payment successful ✓')}
-  }catch(err){toast(err.message||'Payment failed');el.disabled=false}
-  return}
- if(el=t.closest('[data-ref]')){const v=$('#refIn').value.trim();if(!v)return toast('Enter transaction / UTR number');try{await TW.submitRef(el.dataset.ref,v);toast('Submitted ✓ — admin will confirm soon');closeAll()}catch(err){toast(err.message)}return}
+ if(el=t.closest('[data-pay]')){closeAll();return payNow(el.dataset.pay)}
+ if(el=t.closest('[data-rzp]')){el.disabled=true;await payNow(el.dataset.rzp);return}
  if(t.closest('[data-close]')||t.id==='ov')return closeAll();
  if(t.closest('#btnCart,#nCart'))return cart();
  if(t.closest('#btnBuys,#nBuys'))return orders();
