@@ -323,7 +323,6 @@ function testiForm(t){
 /* ===================== SETTINGS ===================== */
 const FIELDS=[
  ['Homepage',[['hero_video_url','YouTube video link','url','Paste any YouTube link (watch / youtu.be / shorts)'],['hero_badge','Hero badge text'],['hero_title','Hero headline','text','Wrap words in **double stars** to highlight them in red'],['hero_text','Hero description','area']]],
- ['Payments',[['payment_note','Payment instructions shown to buyer','area'],['upi_id','UPI ID'],['whatsapp','WhatsApp number (with country code)','text','e.g. 919876543210 — buyers can send payment screenshot here']]],
  ['Community stats (animated counters on home page)',[['stats_subs','Subscribers (number)','number','e.g. 123000 → shows 123K+'],['stats_shares','Shares (number)','number','e.g. 5000 → shows 5K+'],['stats_views','Total views (number)','number','e.g. 30000000 → shows 3 Cr+']]],
  ['YouTube subscriber counter',[['yt_handle','Channel handle','text','e.g. @TechWindow'],['yt_channel_id','…or Channel ID'],['yt_api_key','YouTube Data API key','text','Restrict this key to your website domain in Google Cloud.']]],
  ['Footer',[['footer_text','Footer text']]]];
@@ -333,7 +332,7 @@ async function settings(){
  const hook=((window.TW_CONFIG||{}).SUPABASE_URL||'')+'/functions/v1/razorpay-webhook',on=v.razorpay_enabled==='1';
  const set=x=>x?'<b style="color:var(--grn)">✓ saved</b>':'<b style="color:var(--red)">not set</b>';
  const rzp=`<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:6px;color:var(--blue)">Razorpay — automatic online payments</h3>
- <p class="help" style="margin-top:0">Buyers pay by UPI / card / netbanking and orders are marked <b>paid automatically</b> (no manual approval). Manual UPI stays as a backup option.</p>
+ <p class="help" style="margin-top:0">Buyers pay by UPI / card / netbanking and orders are marked <b>paid automatically</b> (no manual approval) and the buyer gets the download button straight away. Checkout always opens Razorpay, so keep this ON and fill the Key ID + Key Secret.</p>
  <div class="sw"><label><input type="checkbox" name="razorpay_enabled" ${on?'checked':''}> Enable Razorpay on the store</label></div>
  <div class="fld"><label>Key ID (starts with rzp_live_ or rzp_test_)</label><input name="razorpay_key_id" value="${E(v.razorpay_key_id||'')}" autocomplete="off"></div>
  <div class="fld"><label>Key Secret — ${set(sec.razorpay_key_secret)}</label><input name="rzp_secret" type="password" autocomplete="new-password" placeholder="${sec.razorpay_key_secret?'•••••••• (leave empty to keep)':'Paste Key Secret'}"></div>
@@ -351,10 +350,13 @@ async function settings(){
  $('#sf').onsubmit=async e=>{e.preventDefault();const rows=[];FIELDS.forEach(g=>g[1].forEach(f=>rows.push({key:f[0],value:e.target[f[0]].value.trim()})));
   const F=e.target;rows.push({key:'community_on',value:F.community_on.checked?'1':'0'},{key:'community_title',value:F.community_title.value.trim()},{key:'community_text',value:F.community_text.value.trim()});TW.SOCIALS.forEach(x=>rows.push({key:'social_'+x.k,value:F['social_'+x.k].value.trim()},{key:'social_'+x.k+'_on',value:F['social_'+x.k+'_on'].checked?'1':'0'}));rows.push({key:'razorpay_enabled',value:F.razorpay_enabled.checked?'1':'0'},{key:'razorpay_key_id',value:F.razorpay_key_id.value.trim()});
   try{
-   if(F.razorpay_enabled.checked&&(!F.razorpay_key_id.value.trim()||(!sec.razorpay_key_secret&&!F.rzp_secret.value.trim())))throw new Error('Razorpay needs Key ID and Key Secret');
+   const rzMissing=F.razorpay_enabled.checked&&(!F.razorpay_key_id.value.trim()||(!sec.razorpay_key_secret&&!F.rzp_secret.value.trim()));
+   if(rzMissing)rows.find(r=>r.key==='razorpay_enabled').value='0';   // never switch Razorpay on without keys, but still save everything else
    await q(sb.from('site_settings').upsert(rows,{onConflict:'key'}));
    for(const [k,n] of [['razorpay_key_secret','rzp_secret'],['razorpay_webhook_secret','rzp_whsec']]){const val=F[n].value;if(val!=='')await q(sb.rpc('admin_set_secret',{p_key:k,p_value:val}))}
-   localStorage.removeItem('tw_settings');ok();settings()}catch(err){TW.toast(errMsg(err))}};
+   localStorage.removeItem('tw_settings');
+   if(rzMissing){TW.toast('Saved ✓ — but Razorpay stays OFF: fill Key ID + Key Secret, then tick Enable and save again');await settings();const k=$('#sf [name=razorpay_key_id]');if(k){k.scrollIntoView({block:'center'});k.focus();k.style.borderColor='var(--red)'}}else{ok();settings()}
+  }catch(err){TW.toast(errMsg(err))}};
 }
 /* ===================== USERS ===================== */
 let ufilter='all',usearch='';
