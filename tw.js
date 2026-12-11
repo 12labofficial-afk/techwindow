@@ -81,8 +81,8 @@ TW.socialUrl=(k,v)=>{v=String(v||'').trim();if(!v)return '';
  if(k==='whatsapp'&&/^\+?[\d\s\-]{8,18}$/.test(v))return 'https://wa.me/'+v.replace(/\D/g,'');
  if(/^@?[\w.]{2,60}$/.test(v)){const h=v.replace(/^@/,'');return {telegram:'https://t.me/'+h,instagram:'https://instagram.com/'+h,facebook:'https://facebook.com/'+h,youtube:'https://youtube.com/@'+h}[k]||''}
  return ''};
-TW.socials=S=>S.community_on==='0'?[]:TW.SOCIALS.filter(x=>S['social_'+x.k+'_on']!=='0').map(x=>Object.assign({url:TW.socialUrl(x.k,S['social_'+x.k])},x)).filter(x=>x.url);
-TW.socialIcons=S=>TW.socials(S).map(x=>`<a class="si-ic" style="--c:${x.color}" href="${TW.esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="${x.name}" title="${x.name}">${x.svg}</a>`).join('');
+TW.socials=S=>S.community_on==='0'?[]:TW.SOCIALS.filter(x=>S['social_'+x.k+'_on']!=='0').map(x=>Object.assign({url:TW.socialUrl(x.k,S['social_'+x.k])},x));   // ON = shown; link optional (no link -> not clickable)
+TW.socialIcons=S=>TW.socials(S).map(x=>x.url?`<a class="si-ic" style="--c:${x.color}" href="${TW.esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="${x.name}" title="${x.name}">${x.svg}</a>`:`<span class="si-ic nolink" style="--c:${x.color}" aria-label="${x.name}" title="${x.name}">${x.svg}</span>`).join('');
 
 /* ---------- orders ---------- */
 TW.placeOrder=async ids=>{const {data,error}=await sb.rpc('place_order',{p_ids:ids});if(error)throw error;return data};

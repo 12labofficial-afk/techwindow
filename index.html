@@ -106,7 +106,7 @@ function renderSettings(S){
  $('#soc').innerHTML=TW.socialIcons(S);
  const cs=TW.socials(S);$('#commBox').hidden=!cs.length;
  $('#commT').textContent=S.community_title||'Join our community';$('#commP').textContent=S.community_text||'';
- $('#commG').innerHTML=cs.map(x=>`<a class="cc" style="--c:${x.color}" href="${E(x.url)}" target="_blank" rel="noopener noreferrer"><span class="ci2">${x.svg}</span><span class="ct"><b>${x.name}</b><small>${x.cta}</small></span><span class="ca">›</span></a>`).join('');
+ $('#commG').innerHTML=cs.map(x=>{const inner=`<span class="ci2">${x.svg}</span><span class="ct"><b>${x.name}</b><small>${x.cta}</small></span>`;return x.url?`<a class="cc" style="--c:${x.color}" href="${E(x.url)}" target="_blank" rel="noopener noreferrer">${inner}<span class="ca">›</span></a>`:`<div class="cc nolink" style="--c:${x.color}">${inner}</div>`}).join('');
  statInit(S);
  if(S.yt_channel_id||S.yt_handle)subs(S);
  if(S.yt_handle||S.yt_channel_id)$('#subBtn').href=S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):'https://www.youtube.com/channel/'+S.yt_channel_id;

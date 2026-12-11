@@ -218,3 +218,4 @@ footer .soc{gap:12px}footer .soc a.si-ic{padding:0;border:0;background:var(--c);
 .tw{background:url(icons/logo-emblem.png) center/contain no-repeat;border:0;box-shadow:none;color:transparent;font-size:0;text-indent:-9999px;overflow:hidden;filter:drop-shadow(0 2px 5px rgba(16,33,63,.35))}
 .logo .tw{width:46px;height:46px}
 @media(max-width:820px){.logo .tw{width:40px;height:40px}}
+.cc.nolink,.si-ic.nolink{cursor:default}.cc.nolink:hover{transform:none;box-shadow:0 10px 26px -12px rgba(37,99,235,.35),0 0 0 1px var(--line)}.si-ic.nolink:hover{transform:none}
