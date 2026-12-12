@@ -463,3 +463,11 @@ end $$;
 
 revoke execute on function public.admin_set_role(uuid,text), public.admin_set_access(uuid,text,text), public.admin_user_summary(), public.my_access() from public, anon;
 grant  execute on function public.admin_set_role(uuid,text), public.admin_set_access(uuid,text,text), public.admin_user_summary(), public.my_access() to authenticated;
+
+
+-- Hardening: clients never write orders/payments/chat/profiles directly (RPCs only);
+-- anon has no write; nobody gets TRUNCATE/REFERENCES/TRIGGER.
+revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
+revoke insert, update, delete on all tables in schema public from anon;
+revoke insert, update, delete on orders, order_items, payments, chat_threads, chat_messages, profiles from authenticated;
+update storage.buckets set file_size_limit = 52428800 where id='product-images';
