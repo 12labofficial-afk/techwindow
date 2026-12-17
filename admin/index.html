@@ -87,7 +87,9 @@ const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
 const TABS=[['dash','📊','Dashboard'],['products','🛍️','Products'],['banners','🖼️','Banners'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
 let tab=location.hash.slice(1)||'dash',cache={};
 const root=$('#root');
-const errMsg=e=>(e&&e.message)||String(e);
+const errMsg=e=>{const m=(e&&e.message)||String(e);
+ if(/row-level security|row level security/i.test(m))return 'Your login session looks stale on this link. Log out and log back in (or open the real site: '+location.origin.replace('/admin','')+') and try again.';
+ return m};
 async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
 
 function gate(title,msg,btn){
@@ -162,7 +164,7 @@ async function prodForm(p){
  $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const sb2=f.querySelector('button[type=submit],.btn-y'),old=sb2&&sb2.textContent;
   if($('#imgst')){$('#imgst').className='uhint';$('#imgst').style.color='';$('#imgst').textContent='⏳ Uploading image…';$('#imgst').dataset.ok=''}
   if(sb2){sb2.disabled=true;sb2.textContent='Uploading…'}
-  try{const path=Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+  try{await sb.auth.getSession();const path=Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
   const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;
   if($('#imgst')){$('#imgst').style.color='var(--grn)';$('#imgst').textContent='✓ Image uploaded';$('#imgst').dataset.ok='1'}
   ok('Image uploaded')}catch(err){if($('#imgst')){$('#imgst').style.color='var(--red)';$('#imgst').textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
@@ -307,7 +309,7 @@ function bannerForm(b){
  $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const st=$('#imgst'),sb2=f.querySelector('button[type=submit],.btn-y'),old=sb2&&sb2.textContent;
   if(st){st.className='uhint';st.style.color='';st.textContent='⏳ Uploading image…';st.dataset.ok=''}
   if(sb2){sb2.disabled=true;sb2.textContent='Uploading…'}
-  try{const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+  try{await sb.auth.getSession();const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
   const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;
   if(st){st.className='uhint';st.style.color='var(--grn)';st.textContent='✓ Image uploaded';st.dataset.ok='1'}
   if($('#pv'))$('#pv').style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`;ok('Image uploaded')}catch(err){if(st){st.style.color='var(--red)';st.textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
