@@ -277,7 +277,8 @@ async function banners(){
 }
 function watchImg(inp,st,prev){
  let t,n=0;
- const run=()=>{clearTimeout(t);t=setTimeout(()=>{
+ const run=()=>{clearTimeout(t);const v0=inp.value;t=setTimeout(()=>{
+  if(inp.value!==v0)return; // value changed since this check was scheduled (e.g. an upload finished) — a newer check or status already applies, don't clobber it
   const u=TW.safeUrl(inp.value);const id=++n;st.className='uhint';
   if(!u){st.textContent=inp.value.trim()?'⚠️ Link must start with https://':'';st.dataset.ok=inp.value.trim()?'0':'';return}
   const page=/^https?:\/\/(www\.)?(ibb\.co|imgur\.com\/(a\/|gallery\/)?[\w]+$|postimg\.cc|drive\.google\.com|photos\.app\.goo\.gl|pin\.it|pinterest\.)/i.test(u)&&!/\.(png|jpe?g|webp|gif|avif|svg)(\?|$)/i.test(u);
@@ -298,7 +299,9 @@ function bannerForm(b){
  $('#xx').onclick=$('#cx').onclick=closeSheet;
  const f=$('#bf');watchImg(f.image_url,$('#imgst'),$('#pv'));
  $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
-  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;f.image_url.dispatchEvent(new Event('input'));ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
+  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;
+  const st=$('#imgst');st.className='uhint';st.style.color='var(--grn)';st.textContent='✓ Image uploaded';st.dataset.ok='1';
+  if($('#pv'))$('#pv').style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
  f.onsubmit=async e=>{e.preventDefault();const img=TW.safeUrl(f.image_url.value.trim());if(!img){TW.toast('Enter a valid http(s) image link');return}
   if($('#imgst').dataset.ok==='0'&&!confirm('This image link does not load (it may be a web-page link). Save anyway?'))return;
   const lk=f.link_url.value.trim();if(lk&&!TW.safeUrl(lk)&&!/^[\w\-./?=&#%]+$/.test(lk)){TW.toast('Link must be http(s) or a site path');return}
