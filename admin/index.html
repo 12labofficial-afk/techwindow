@@ -159,8 +159,14 @@ async function prodForm(p){
  $('#xx').onclick=$('#cx').onclick=closeSheet;
  const f=$('#pf');
  watchImg(f.image_url,$('#imgst'),$('#pv'));
- $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path=Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
-  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
+ $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const sb2=f.querySelector('button[type=submit],.btn-y'),old=sb2&&sb2.textContent;
+  if($('#imgst')){$('#imgst').className='uhint';$('#imgst').style.color='';$('#imgst').textContent='⏳ Uploading image…';$('#imgst').dataset.ok=''}
+  if(sb2){sb2.disabled=true;sb2.textContent='Uploading…'}
+  try{const path=Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;$('#pv').style.backgroundImage=`url('${u}')`;
+  if($('#imgst')){$('#imgst').style.color='var(--grn)';$('#imgst').textContent='✓ Image uploaded';$('#imgst').dataset.ok='1'}
+  ok('Image uploaded')}catch(err){if($('#imgst')){$('#imgst').style.color='var(--red)';$('#imgst').textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
+  finally{if(sb2){sb2.disabled=false;sb2.textContent=old}}};
  f.onsubmit=async e=>{e.preventDefault();const v=f,price=+v.price.value;
   const row={title:v.title.value.trim(),category:v.category.value.trim(),label:v.label.value.trim(),description:v.description.value.trim(),points:v.points.value.split('\n').map(x=>x.trim()).filter(Boolean),image_url:v.image_url.value.trim(),price,original_price:+v.original_price.value||price,popularity:+v.popularity.value||0,sort_order:+v.sort_order.value||0,is_new:v.is_new.checked,is_active:v.is_active.checked};
   try{const r=p.id?await q(sb.from('products').update(row).eq('id',p.id).select().single()):await q(sb.from('products').insert(row).select().single());
@@ -298,10 +304,14 @@ function bannerForm(b){
  <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
  $('#xx').onclick=$('#cx').onclick=closeSheet;
  const f=$('#bf');watchImg(f.image_url,$('#imgst'),$('#pv'));
- $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+ $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const st=$('#imgst'),sb2=f.querySelector('button[type=submit],.btn-y'),old=sb2&&sb2.textContent;
+  if(st){st.className='uhint';st.style.color='';st.textContent='⏳ Uploading image…';st.dataset.ok=''}
+  if(sb2){sb2.disabled=true;sb2.textContent='Uploading…'}
+  try{const path='banner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
   const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.image_url.value=u;
-  const st=$('#imgst');st.className='uhint';st.style.color='var(--grn)';st.textContent='✓ Image uploaded';st.dataset.ok='1';
-  if($('#pv'))$('#pv').style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`;ok('Image uploaded')}catch(err){TW.toast(errMsg(err))}};
+  if(st){st.className='uhint';st.style.color='var(--grn)';st.textContent='✓ Image uploaded';st.dataset.ok='1'}
+  if($('#pv'))$('#pv').style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`;ok('Image uploaded')}catch(err){if(st){st.style.color='var(--red)';st.textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
+  finally{if(sb2){sb2.disabled=false;sb2.textContent=old}}};
  f.onsubmit=async e=>{e.preventDefault();const img=TW.safeUrl(f.image_url.value.trim());if(!img){TW.toast('Enter a valid http(s) image link');return}
   if($('#imgst').dataset.ok==='0'&&!confirm('This image link does not load (it may be a web-page link). Save anyway?'))return;
   const lk=f.link_url.value.trim();if(lk&&!TW.safeUrl(lk)&&!/^[\w\-./?=&#%]+$/.test(lk)){TW.toast('Link must be http(s) or a site path');return}
