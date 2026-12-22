@@ -241,6 +241,58 @@ create policy "images admin insert" on storage.objects for insert with check (bu
 create policy "images admin update" on storage.objects for update using (bucket_id = 'product-images' and public.is_admin());
 create policy "images admin delete" on storage.objects for delete using (bucket_id = 'product-images' and public.is_admin());
 
+-- ---------- secure course-video streaming (native app) ----------
+-- Private bucket: never served by a plain URL. The native app gets a short-lived signed URL,
+-- minted on demand by Supabase Storage itself, only for a user with a paid order for that course.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('course-videos', 'course-videos', false, 2147483648)
+on conflict (id) do update set public = false, file_size_limit = 2147483648;
+
+-- one product (category = 'Courses') can have many lesson videos
+create table public.course_lessons (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  title text not null default '',
+  storage_path text not null,   -- object path inside course-videos, e.g. '<product_id>/01-intro.mp4'
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index course_lessons_product_idx on public.course_lessons(product_id, sort_order);
+alter table public.course_lessons enable row level security;
+
+create policy "lessons buyer/admin read" on public.course_lessons for select using (
+  public.is_admin() or exists (
+    select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
+    where oi.product_id = course_lessons.product_id and o.user_id = (select auth.uid()) and o.status = 'paid')
+);
+create policy "lessons admin write" on public.course_lessons for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.course_lessons from anon;
+grant  all on public.course_lessons to authenticated; -- RLS above still restricts writes to admin
+
+-- storage.objects RLS for course-videos: same "paid order" rule, matched by the
+-- <product_id>/... folder prefix in the object path
+create policy "course videos admin all" on storage.objects for all
+  using (bucket_id = 'course-videos' and public.is_admin())
+  with check (bucket_id = 'course-videos' and public.is_admin());
+create policy "course videos buyer read" on storage.objects for select using (
+  bucket_id = 'course-videos' and exists (
+    select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
+    where o.user_id = auth.uid() and o.status = 'paid'
+      and oi.product_id::text = (storage.foldername(name))[1])
+);
+
+-- native app: list of courses the logged-in user has actually paid for
+create or replace function public.my_courses() returns setof public.products
+language sql security definer set search_path = public stable as $$
+  select p.* from public.products p
+  where p.category = 'Courses' and exists (
+    select 1 from public.order_items oi join public.orders o on o.id = oi.order_id
+    where oi.product_id = p.id and o.user_id = auth.uid() and o.status = 'paid')
+  order by p.sort_order;
+$$;
+revoke execute on function public.my_courses() from public, anon;
+grant  execute on function public.my_courses() to authenticated;
+
 -- ---------- make YOURSELF admin (after you have logged in once with Google) ----------
 -- update public.profiles set role = 'admin' where email = 'YOUR_GMAIL@gmail.com';
 
