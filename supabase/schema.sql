@@ -203,13 +203,36 @@ begin
   where order_id = p_order;
 end $$;
 
+-- Seminar: a single special "product" (category = 'Seminar', excluded from the shop) shown as a big banner on
+-- the home page below the YouTube video. Price 0 = free (claim_free unlocks instantly); price > 0 = paid
+-- (unlocked the normal way, through place_order + Razorpay, same as any other product).
+create or replace function public.claim_free(p_id uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid(); v_price integer; v_title text; v_order uuid;
+begin
+  if v_uid is null then raise exception 'Login required'; end if;
+  if public.my_access() <> 'active' then raise exception 'Your account is restricted - purchases are disabled. Please contact support.'; end if;
+  select price, title into v_price, v_title from public.products where id = p_id and is_active;
+  if not found then raise exception 'Not found'; end if;
+  if v_price <> 0 then raise exception 'This item is not free'; end if;
+  select o.id into v_order from public.order_items oi join public.orders o on o.id = oi.order_id
+    where oi.product_id = p_id and o.user_id = v_uid and o.status = 'paid' limit 1;
+  if v_order is not null then return v_order; end if;
+  insert into public.orders(user_id, total, status) values (v_uid, 0, 'paid') returning id into v_order;
+  insert into public.order_items(order_id, product_id, title, price) values (v_order, p_id, v_title, 0);
+  insert into public.payments(order_id, user_id, amount, provider, status, paid_at) values (v_order, v_uid, 0, 'free', 'success', now());
+  return v_order;
+end $$;
+
 revoke execute on function public.handle_new_user()                  from public, anon, authenticated;
 revoke execute on function public.place_order(uuid[])                from public, anon;
 revoke execute on function public.submit_payment_ref(uuid, text)     from public, anon;
 revoke execute on function public.admin_set_order_status(uuid, text) from public, anon;
+revoke execute on function public.claim_free(uuid)                   from public, anon;
 grant  execute on function public.place_order(uuid[])                to authenticated;
 grant  execute on function public.submit_payment_ref(uuid, text)     to authenticated;
 grant  execute on function public.admin_set_order_status(uuid, text) to authenticated;
+grant  execute on function public.claim_free(uuid)                   to authenticated;
 
 -- ---------- storage bucket for product images ----------
 insert into storage.buckets (id, name, public) values ('product-images', 'product-images', true) on conflict (id) do nothing;

@@ -21,6 +21,16 @@
 .subs .num{font-size:34px;font-weight:900;letter-spacing:-.03em;color:var(--blue);line-height:1}
 .subs small{display:block;color:var(--muted);font-weight:700;font-size:12px;margin-top:4px}
 .live[hidden],.subs[hidden]{display:none}
+.sem[hidden]{display:none}
+.sem{max-width:1440px;margin:22px auto 0;padding:0 20px}
+.sem .semCard{display:grid;grid-template-columns:1.1fr 1fr;border-radius:28px;overflow:hidden;background:var(--card);border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
+.sem .semImg{background:linear-gradient(135deg,#8ec5ff,#cfe9ff);background-size:cover;background-position:center;min-height:220px}
+.sem .semBody{padding:28px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-width:0}
+.sem .semBody h2{font-size:clamp(22px,3vw,30px);color:var(--blue);letter-spacing:-.02em;margin:0}
+.sem .semBody p{color:var(--muted);font-weight:600;margin:0}
+.sem .semRow{display:flex;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
+.sem .semRow .now{font-size:24px;font-weight:900;color:var(--red)}
+@media(max-width:820px){.sem{padding:0 14px}.sem .semCard{grid-template-columns:1fr}.sem .semImg{min-height:170px}}
 .live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12px;color:var(--grn)}
 .live:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 rgba(34,165,89,.6);animation:pl 1.6s infinite}
 @keyframes pl{70%{box-shadow:0 0 0 9px rgba(34,165,89,0)}100%{box-shadow:0 0 0 0 rgba(34,165,89,0)}}
@@ -52,6 +62,12 @@
   <p class="lead" id="hText">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
   <div class="buy"><a class="btn-y" href="store/index.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Shop Now ›</a><a class="btn-y btn-w" href="#courses">Start Learning</a></div></div>
  <div class="vid"><iframe id="heroVid" title="Tech Window" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+</section>
+<section class="sem" id="semBox" hidden aria-label="Seminar">
+ <div class="semCard"><div class="semImg" id="semImg"></div>
+  <div class="semBody"><span class="lbl y" id="semBadge">Seminar</span>
+   <h2 id="semTitle"></h2><p id="semDesc"></p>
+   <div class="semRow"><span class="now" id="semPrice"></span><button class="btn-y" id="semBtn" disabled>Please wait…</button></div></div></div>
 </section>
 <section class="stats" id="statsBox" aria-label="Channel stats"><div class="sh"><span class="slive"><i></i>LIVE</span><h2>Trusted by animators across India</h2></div>
  <div class="sg">
@@ -168,18 +184,68 @@ function renderBanners(B){
  sl.addEventListener('touchend',e=>{if(FL.x!=null&&FL.n>1){const d=e.changedTouches[0].clientX-FL.x;if(Math.abs(d)>40)flGo(FL.i+(d<0?1:-1))}FL.x=null;flAuto()});
  sl.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){flGo(FL.i-1);flAuto()}if(e.key==='ArrowRight'){flGo(FL.i+1);flAuto()}});
 })();
+/* ---------- Seminar banner (Admin → Seminar); shows only when the admin toggles it Visible ---------- */
+let SEM=null,SETTINGS={};
+function renderSeminar(s){
+ SEM=s;const box=$('#semBox');
+ if(!s){box.hidden=true;return}
+ box.hidden=false;
+ $('#semImg').style.backgroundImage=s.img?`url('${E(TW.safeUrl(s.img))}')`:'';
+ $('#semBadge').textContent=s.label||'Seminar';
+ $('#semTitle').textContent=s.title||'';
+ $('#semDesc').textContent=s.desc||'';
+ $('#semPrice').textContent=s.price?f(s.price):'FREE';
+ semRefreshBtn();
+}
+async function semRefreshBtn(){
+ const btn=$('#semBtn');if(!SEM)return;
+ if(!TW.user){btn.disabled=false;btn.textContent='Login to continue';btn.onclick=()=>TW.loginModal('Login to access this seminar.');return}
+ btn.disabled=true;btn.textContent='Checking…';
+ try{
+  const owned=await TW.ownedIds();
+  if(owned.has(SEM.id)){
+   const dl=await TW.downloads(),u=dl[SEM.id];
+   btn.disabled=false;btn.textContent='Open Link ›';
+   btn.onclick=()=>{if(u)window.open(u,'_blank','noopener');else TW.toast('Link not available yet — contact support')};
+  }else if(!SEM.price){
+   btn.disabled=false;btn.textContent='Get Free Link ›';btn.onclick=semClaimFree;
+  }else{
+   btn.disabled=false;btn.textContent='Pay & Unlock ›';btn.onclick=semBuy;
+  }
+ }catch(e){btn.disabled=false;btn.textContent='Retry';btn.onclick=semRefreshBtn}
+}
+async function semClaimFree(){
+ const btn=$('#semBtn');btn.disabled=true;btn.textContent='Please wait…';
+ try{await TW.claimFree(SEM.id);TW.toast('Unlocked ✓');await semRefreshBtn()}
+ catch(e){TW.toast(e.message||'Could not unlock');btn.disabled=false;btn.textContent='Get Free Link ›'}
+}
+async function semBuy(){
+ const btn=$('#semBtn');
+ if(!TW.rzpOn(SETTINGS)){TW.toast('Online payment is not enabled right now. Please check back soon.');return}
+ btn.disabled=true;btn.textContent='Please wait…';
+ try{
+  const oid=await TW.placeOrder([SEM.id]);
+  const r=await TW.rzpPay(oid);
+  if(r==='paid'){TW.toast('Payment successful ✓');await semRefreshBtn()}
+  else if(r==='check'){TW.toast('Payment received — confirming…');setTimeout(semRefreshBtn,2500)}
+  else{btn.disabled=false;btn.textContent='Pay & Unlock ›'}
+ }catch(e){TW.toast(e.message||'Could not start payment');btn.disabled=false;btn.textContent='Pay & Unlock ›'}
+}
+TW.onChange(()=>SEM&&semRefreshBtn());
+
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='',lastB='';
-function paint(S,pr,T,B){
- if(sig(S)!==lastS){lastS=sig(S);renderSettings(S)}
+let lastS='',lastP='',lastT='',lastB='',lastM='';
+function paint(S,pr,T,B,SM){
+ if(sig(S)!==lastS){lastS=sig(S);SETTINGS=S;renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
  if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
  if(sig(B)!==lastB){lastB=sig(B);renderBanners(B)}
+ if(sig(SM)!==lastM){lastM=sig(SM);renderSeminar(SM)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.banners());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.banners(),TW.cache.seminar());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T,B]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.banners()]);
- paint(S,pr,T,B);                                                    // then fresh data from the database
+ const [S,pr,T,B,SM]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.banners(),TW.seminar()]);
+ paint(S,pr,T,B,SM);                                                    // then fresh data from the database
 })();
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-href]');if(c)location.href=c.dataset.href}});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-href]');if(c)location.href=c.dataset.href});

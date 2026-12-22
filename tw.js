@@ -52,8 +52,13 @@ async function load(key,fn,seed){
  try{const v=await within(fn(),6000);ls.set(key,v);return v}catch(e){return ls.get(key,seed)}
 }
 TW.products=()=>load('products',async()=>{
- const {data,error}=await sb.from('products').select('*').eq('is_active',true).order('sort_order').order('popularity',{ascending:false});
+ const {data,error}=await sb.from('products').select('*').eq('is_active',true).neq('category','Seminar').order('sort_order').order('popularity',{ascending:false});
  if(error)throw error;return data.map(TW.mapProduct)},SEED.products);
+/* ---------- Seminar (a single, special "product": category 'Seminar', hidden from the shop; shown as a big banner on the homepage when visible) ---------- */
+TW.seminar=()=>load('seminar',async()=>{
+ const {data,error}=await sb.from('products').select('*').eq('category','Seminar').eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(error)throw error;return data?TW.mapProduct(data):null},null);
+TW.claimFree=async id=>{const {data,error}=await sb.rpc('claim_free',{p_id:id});if(error)throw error;return data};
 TW.testimonials=()=>load('testi',async()=>{
  const {data,error}=await sb.from('testimonials').select('*').eq('is_active',true).order('sort_order');
  if(error)throw error;return data.map(r=>({id:r.id,name:r.name,source:r.source,text:r.body}))},SEED.testimonials);
@@ -65,7 +70,7 @@ TW.settings=()=>load('settings',async()=>{
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
 
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
-TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
+TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),seminar:()=>ls.get('seminar',null),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
 
 /* ---------- community / social links (managed in Admin → Settings → Join our community) ---------- */
