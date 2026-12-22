@@ -133,11 +133,39 @@ async function dash(){
 /* ===================== PRODUCTS ===================== */
 async function products(){
  const d=(await q(sb.from('products').select('*').order('sort_order').order('created_at',{ascending:false}))).filter(p=>p.category!=='Seminar');cache.products=d;
- view(T('Products')+'<button class="b p" id="add">+ Add product</button></div><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${E(p.category)} · ${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts"><button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No products</b>Add your first product.</div>')+'</div>');
+ view(T('Products')+'<button class="b p" id="add">+ Add product</button></div><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${E(p.category)} · ${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts">${p.category==='Courses'?`<button class="b" data-l="${p.id}">🎬 Lessons</button>`:''}<button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No products</b>Add your first product.</div>')+'</div>');
  $('#add').onclick=()=>prodForm();
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>prodForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lessonsSheet(d.find(x=>x.id===b.dataset.l)));
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const p=d.find(x=>x.id===b.dataset.v);await q(sb.from('products').update({is_active:!p.is_active}).eq('id',p.id));ok();products()});
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const p=d.find(x=>x.id===b.dataset.d);if(!confirm('Delete “'+p.title+'” permanently?\nPast orders keep their history.'))return;await q(sb.from('products').delete().eq('id',p.id));ok('Deleted');products()});
+}
+/* ===================== COURSE LESSONS (secure video upload for the native Courses app) ===================== */
+async function lessonsSheet(p){
+ const rows=await q(sb.from('course_lessons').select('*').eq('product_id',p.id).order('sort_order'));
+ openSheet(`<h3>Lessons — ${E(p.title)}<button class="x" id="xx">×</button></h3><p class="help">Yahan jo video upload hoga wo <b>private</b> rehta hai — sirf is course ko kharidne wale user ko, sirf TW Courses native app ke andar, ek expiring secure link se milta hai. Koi direct/public link kabhi nahi banta.</p>`+
+  '<div id="lsRows" class="rows">'+(rows.map((l,i)=>`<div class="row"><div><h4>${i+1}. ${E(l.title||'Untitled')}</h4><small>${E(l.storage_path)}</small></div><div class="acts"><button class="b d" data-ld="${l.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>Koi lesson nahi</b>Niche se pehla video upload karein.</div>')+'</div>'+
+  `<form id="lsf" class="panel" style="margin-top:14px"><div class="fld"><label>Lesson title</label><input name="title" placeholder="01 - Introduction" required></div>
+   <div class="fld"><label>Video file (mp4)</label><input type="file" id="lsUp" accept="video/*" required></div>
+   <small class="uhint" id="lsSt"></small>
+   <button class="btn-y" type="submit" style="justify-content:center;margin-top:10px">Upload lesson</button></form>`);
+ $('#xx').onclick=closeSheet;
+ document.querySelectorAll('[data-ld]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this lesson video?'))return;
+  const l=rows.find(x=>x.id===b.dataset.ld);
+  try{await q(sb.storage.from('course-videos').remove([l.storage_path]));await q(sb.from('course_lessons').delete().eq('id',l.id));ok('Deleted');lessonsSheet(p)}catch(err){TW.toast(errMsg(err))}});
+ const f=$('#lsf'),st=$('#lsSt');
+ f.onsubmit=async e=>{e.preventDefault();
+  const file=$('#lsUp').files[0];if(!file){TW.toast('Video file chuniye');return}
+  const btn=f.querySelector('button[type=submit]'),old=btn.textContent;
+  btn.disabled=true;btn.textContent='Uploading…';st.textContent='⏳ Uploading video… (bada file ho sakta hai, thoda wait karein)';st.style.color='';
+  try{
+   await sb.auth.getSession();
+   const path=`${p.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g,'_')}`;
+   await q(sb.storage.from('course-videos').upload(path,file,{upsert:false,contentType:file.type||'video/mp4'}));
+   const sort=(rows[rows.length-1]?.sort_order??-1)+1;
+   await q(sb.from('course_lessons').insert({product_id:p.id,title:f.title.value.trim(),storage_path:path,sort_order:sort}));
+   ok('Lesson uploaded');lessonsSheet(p);
+  }catch(err){st.textContent='✗ Upload failed — '+errMsg(err);st.style.color='var(--red)';btn.disabled=false;btn.textContent=old}};
 }
 async function prodForm(p){
  p=p||{title:'',category:'',label:'',description:'',points:[],image_url:'',original_price:'',price:'',popularity:0,is_new:false,is_active:true,sort_order:0};
