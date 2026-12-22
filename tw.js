@@ -43,6 +43,14 @@ TW.signIn=async()=>{
  if(error)TW.toast(error.message);
 };
 TW.signOut=async()=>{if(sb)await sb.auth.signOut();TW.user=null;TW.profile=null;TW._l.forEach(f=>f())};
+/* permanently deletes the signed-in user's account (Play Store account-deletion requirement) — see supabase/functions/account-delete */
+TW.deleteAccount=async()=>{
+ if(!sb||!TW.user)throw new Error('Login first');
+ const {data,error}=await sb.functions.invoke('account-delete',{});
+ if(error){try{const j=await error.context.json();throw new Error(j&&j.error||error.message)}catch(e){throw new Error((e&&e.message)||'Could not delete account')}}
+ if(data&&data.error)throw new Error(data.error);
+ TW.user=null;TW.profile=null;TW._l.forEach(f=>f());
+ return data};
 TW.name=()=>{const p=TW.profile||{},m=(TW.user&&TW.user.user_metadata)||{};return p.full_name||m.full_name||m.name||(TW.user&&TW.user.email)||'User'};
 TW.avatar=()=>{const p=TW.profile||{},m=(TW.user&&TW.user.user_metadata)||{};return p.avatar_url||m.avatar_url||m.picture||''};
 
@@ -134,7 +142,9 @@ TW.accountMenu=()=>{
  const o=modal('<button class="x mdl-x" data-x aria-label="Close">×</button><div class="acc">'+(a?'<img src="'+TW.esc(a)+'" alt="" referrerpolicy="no-referrer">':'<div class="av0">'+TW.esc(TW.name()[0]||'U')+'</div>')+'<h3>'+TW.esc(TW.name())+'</h3><p>'+TW.esc(TW.user.email||'')+'</p></div>'
   +'<a class="mi" href="'+BASE+'store/index.html?orders=1">📦 My Orders &amp; Downloads</a>'
   +(adm?'<a class="mi" href="'+BASE+'admin/index.html">⚙️ Admin Panel</a>':'')
-  +'<button class="mi out" id="twOut">Logout</button>');
+  +'<a class="mi" href="'+BASE+'privacy.html">🔒 Privacy Policy</a>'
+  +'<button class="mi out" id="twOut">Logout</button>'
+  +'<a class="mi del" href="'+BASE+'delete-account.html">🗑️ Delete my account</a>');
  o.querySelector('#twOut').onclick=async()=>{await TW.signOut();closeModal();TW.toast('Logged out')};
 };
 TW.mountAuth=btn=>{

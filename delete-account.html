@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Delete Account — Tech Window</title><meta name="theme-color" content="#eaf1fc">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="theme.css">
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<style>
+.doc{max-width:640px;margin:auto;padding:28px 20px 90px}
+.doc h1{font-size:clamp(24px,4vw,30px);color:var(--blue);letter-spacing:-.02em;margin-bottom:4px}
+.doc p,.doc li{color:var(--ink);line-height:1.6;margin:8px 0}
+.doc ul{padding-left:22px}
+.doc a{color:var(--blue2);font-weight:700;text-decoration:underline}
+.card2{background:var(--card);border:2px solid #fff;border-radius:20px;box-shadow:0 10px 30px -10px rgba(37,99,235,.25),0 0 0 1px var(--line);padding:22px;margin-top:14px}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.who img{width:48px;height:48px;border-radius:50%}
+.who .av0{width:48px;height:48px;border-radius:50%;background:var(--blue);color:#fff;font-weight:900;font-size:20px;display:grid;place-items:center}
+.warn{background:#fff1f1;border:1px solid #ffd4d4;border-radius:14px;padding:14px 16px;color:var(--red);font-weight:700;font-size:13.5px;margin:14px 0}
+.btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 20px;border-radius:999px;background:var(--red);color:#fff;font-weight:900;font-size:15px;border:1px solid #a61c1c;box-shadow:0 4px 0 #a61c1c;width:100%}
+.btn-danger:disabled{opacity:.6}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:14px;background:#fff;border:1px solid var(--line);font-weight:800}
+</style></head><body>
+<header class="hdr"><a class="logo" href="index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a><nav><a href="index.html">Home</a></nav><div class="sp"></div></header>
+<main class="doc">
+<h1>Delete your Tech Window account</h1>
+<p>This permanently deletes your Tech Window account — on the website and in the TW Courses app — and removes your personal data.</p>
+<div class="card2" id="box">Loading…</div>
+<div class="toast" id="toast"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script><script src="seed.js"></script><script src="tw.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const G='<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.3-4.5 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-17z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.9 2.3-8.8 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+function render(){
+ const b=$('#box');
+ if(!TW.configured){b.innerHTML='<p>Backend not connected right now. Please try again later or email <a href="mailto:support@techwindow.in">support@techwindow.in</a>.</p>';return}
+ if(!TW.user){
+  b.innerHTML='<p>Login with the same Google account you use on Tech Window / TW Courses, then confirm deletion below.</p><button class="gbtn" id="gIn">'+G+'<span>Continue with Google</span></button><p style="margin-top:16px;color:var(--muted);font-size:13px">Prefer not to login? Email <a href="mailto:support@techwindow.in">support@techwindow.in</a> from your registered email asking us to delete your account — we\'ll action it manually.</p>';
+  $('#gIn').onclick=()=>TW.signIn();return;
+ }
+ const a=TW.avatar();
+ b.innerHTML='<div class="who">'+(a?'<img src="'+TW.esc(a)+'" referrerpolicy="no-referrer" alt="">':'<div class="av0">'+TW.esc((TW.name()[0]||'U'))+'</div>')+'<div><b>'+TW.esc(TW.name())+'</b><br><small style="color:var(--muted)">'+TW.esc(TW.user.email||'')+'</small></div></div>'
+  +'<div class="warn">⚠️ This cannot be undone. Your name, email and profile photo are permanently removed and you will never be able to sign in to this account again. Any purchased course access is lost.</div>'
+  +'<ul><li>Removed: your profile, name, email, photo, chat history.</li><li>Kept (anonymised, if you have past orders): a basic transaction record, as required for accounting/legal reasons — with no personal details attached.</li></ul>'
+  +'<button class="btn-danger" id="delBtn">🗑️ Permanently delete my account</button>';
+ $('#delBtn').onclick=async()=>{
+  if(!confirm('Are you absolutely sure? This permanently deletes your Tech Window account and cannot be undone.'))return;
+  const btn=$('#delBtn');btn.disabled=true;btn.textContent='Deleting…';
+  try{await TW.deleteAccount();b.innerHTML='<p style="color:var(--grn);font-weight:800">✓ Your account has been deleted. You can close this page.</p>'}
+  catch(e){TW.toast(e.message||'Could not delete account');btn.disabled=false;btn.textContent='🗑️ Permanently delete my account'}
+ };
+}
+render();TW.ready.then(render);TW.onChange(render);
+</script>
+</body></html>

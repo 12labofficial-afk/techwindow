@@ -12,7 +12,7 @@ create table public.profiles (
   full_name text,
   avatar_url text,
   role text not null default 'user' check (role in ('user','admin')),
-  access text not null default 'active' check (access in ('active','restricted','banned')),
+  access text not null default 'active' check (access in ('active','restricted','banned','deleted')),
   access_reason text,
   access_at timestamptz,
   created_at timestamptz not null default now()

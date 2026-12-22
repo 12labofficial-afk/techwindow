@@ -63,6 +63,9 @@ nav a:hover{color:var(--blue);background:#e6eeff}
 .t p{color:var(--muted);font-size:14px;margin:10px 0 16px}.t .st{color:#f5a300;letter-spacing:2px}
 .t .w{display:flex;align-items:center;gap:10px}.t .av{width:38px;height:38px;border-radius:12px;background:var(--blue);display:grid;place-items:center;font-weight:900;color:#fff}.t small{display:block;color:var(--muted);font-size:12px}
 footer{margin-top:60px;border-top:1px solid var(--line);background:rgba(255,255,255,.7);padding:34px 20px;text-align:center;color:var(--muted);font-size:13px}
+footer .flinks{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+footer .flinks a{color:var(--muted);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+footer .flinks a:hover{color:var(--blue)}
 footer .soc{display:flex;justify-content:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
 footer .soc a{padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--blue);font-weight:700}
 .empty{text-align:center;padding:90px 20px;color:var(--muted)}.empty b{display:block;font-size:20px;color:var(--ink);margin-bottom:6px}
@@ -120,6 +123,7 @@ body{overscroll-behavior-y:none}
 .acc p{margin:2px 0 0}
 .mi{display:flex;width:100%;align-items:center;gap:10px;padding:13px 14px;border-radius:14px;background:#f1f5ff;margin-top:8px;font-weight:800;font-size:14.5px;color:var(--ink);text-align:left}
 .mi.out{background:#fff1f1;color:var(--red);justify-content:center}
+.mi.del{background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;justify-content:center;margin-top:2px;padding:8px}
 .stt{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
 .stt.pending{background:#fff4d6;color:#8a5a00}.stt.paid{background:#d9f5e5;color:#157a40}.stt.cancelled{background:#eceff5;color:#5b6b8c}.stt.refunded{background:#ffe3e3;color:#b91c1c}
 .fld{display:grid;gap:6px;text-align:left;margin-bottom:12px}.fld label{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
