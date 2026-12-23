@@ -1,6 +1,21 @@
 (function(){
  const me=document.currentScript.src,base=me.slice(0,me.lastIndexOf('/')+1);
- if('serviceWorker'in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register(base+'sw.js').catch(()=>{}));
+ /* Cache fix: when a new site version activates (new sw.js), reload every open tab once so it
+    picks up the fresh HTML/CSS/JS right away, instead of showing stale cached content (e.g. icons
+    missing in the header) until the user does a manual hard refresh. */
+ if('serviceWorker'in navigator&&location.protocol!=='file:'){
+  // Only a RETURNING visit already has a controller; a brand-new visit does not, and would
+  // otherwise see one needless extra reload the moment the first service worker claims it.
+  const hadController=!!navigator.serviceWorker.controller;
+  addEventListener('load',()=>navigator.serviceWorker.register(base+'sw.js').catch(()=>{}));
+  // sw.js already self.skipWaiting()s + clients.claim()s on every update, so a new version takes
+  // over immediately — reload once so the page's own HTML/CSS/JS (not just the SW) is the fresh one
+  // too. This is the fix for icons/styles sometimes missing on devices stuck on an old cached version.
+  if(hadController){
+   let reloaded=false;
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
+  }
+ }
  // install prompt
  const KEY='tw_install_dismissed',standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  const box=document.createElement('div');box.className='install';box.hidden=true;
