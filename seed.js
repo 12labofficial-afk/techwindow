@@ -277,7 +277,7 @@ window.TW_SEED={
   "whatsapp": "",
   "stats_subs": "123000",
   "stats_shares": "5000",
-  "stats_views": "30000000",
+  "stats_views": "8000",
   "yt_channel_id": "",
   "yt_handle": "",
   "yt_api_key": "",

@@ -3,7 +3,7 @@
 <meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=10"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=11"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
@@ -72,9 +72,9 @@
 <section class="stats" id="statsBox" aria-label="Channel stats"><div class="sh"><span class="slive"><i></i>LIVE</span><h2>Trusted by animators across India</h2></div>
  <div class="sg">
   <div class="sc"><div class="si">▶</div><div class="sn" data-k="stats_subs" data-div="1000" data-suf="K" data-dec="1" data-to="123000">0</div><small>YouTube Subscribers</small></div>
-  <div class="sc"><div class="si">↗</div><div class="sn" data-k="stats_shares" data-div="1000" data-suf="K" data-dec="1" data-to="5000">0</div><small>Shares</small></div>
-  <div class="sc"><div class="si">👁</div><div class="sn" data-k="stats_views" data-div="10000000" data-suf=" Cr" data-dec="2" data-to="30000000">0</div><small>Total Views</small></div>
- </div><a class="btn-y" id="statSub" href="https://www.youtube.com/" target="_blank" rel="noopener">Subscribe on YouTube</a></section>
+  <div class="sc"><div class="si">↗</div><div class="sn" data-k="stats_shares" data-div="1000" data-suf="K" data-dec="1" data-to="5000">0</div><small>Instagram Followers</small></div>
+  <div class="sc"><div class="si">👁</div><div class="sn" data-k="stats_views" data-div="1000" data-suf="K" data-dec="1" data-to="8000">0</div><small>Facebook Page Followers</small></div>
+ </div></section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <div class="wrap">
  <div class="sec" id="courses" hidden><div><small>Popular Courses</small><h2>Academic Programs</h2></div></div><div class="grid" id="crs" hidden></div>
@@ -88,7 +88,7 @@
 <aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
 <nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><button id="navOrders2"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=10"></script><script src="seed.js?v=10"></script><script src="tw.js?v=10"></script><script src="chat.js?v=10"></script><script src="pwa.js?v=10"></script>
+<script src="config.js?v=11"></script><script src="seed.js?v=11"></script><script src="tw.js?v=11"></script><script src="chat.js?v=11"></script><script src="pwa.js?v=11"></script>
 <script>
 const E=s=>TW.esc(s);
 const f=n=>TW.money(n);
@@ -137,13 +137,19 @@ function statRun(){
  els.forEach((el,i)=>{const to=+el.dataset.to||0;if(reduce){el.textContent=statFmt(el,to,true);return}
   const t0=performance.now()+i*180,D=2400;(function step(t){const k=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-k,3);el.textContent=statFmt(el,to*e,k>=1);if(k<1)requestAnimationFrame(step)})(t0)});
 }
+function parseStatNum(s){
+ // Accepts a plain number from the admin field, but also tolerates someone typing
+ // the display form by mistake (e.g. "125K+", "3 Cr") instead of the raw count.
+ s=String(s==null?'':s).trim().toLowerCase();if(!s)return NaN;
+ const m=s.match(/^([\d.]+)\s*(k|m|cr|lakh|l)?/);if(!m)return NaN;
+ const n=parseFloat(m[1]);if(isNaN(n))return NaN;
+ return Math.round(n*({k:1e3,m:1e6,cr:1e7,lakh:1e5,l:1e5}[m[2]]||1));
+}
 function statInit(S){
  const box=document.getElementById('statsBox');if(!box)return;
- box.querySelectorAll('.sn').forEach(el=>{const v=+S[el.dataset.k];if(v>=0&&S[el.dataset.k]!==''&&S[el.dataset.k]!=null)el.dataset.to=v});
+ box.querySelectorAll('.sn').forEach(el=>{const v=parseStatNum(S[el.dataset.k]);if(v>=0)el.dataset.to=v});
  if(ST.done){box.querySelectorAll('.sn').forEach(el=>el.textContent=statFmt(el,+el.dataset.to,true))}
  else if(!ST.io){if('IntersectionObserver' in window){ST.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){ST.io.disconnect();statRun()}},{threshold:.35});ST.io.observe(box)}else statRun()}
- const yh=S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):S.yt_channel_id?'https://www.youtube.com/channel/'+S.yt_channel_id:'';
- if(yh)document.getElementById('statSub').href=yh;
 }
 /* live YouTube subscriber count (key + channel come from Admin → Settings) */
 function subs(S){

@@ -1,4 +1,4 @@
-const V='tw-v10',SHELL=['./','index.html','theme.css?v=10','tw.js?v=10','chat.js?v=10','seed.js?v=10','pwa.js?v=10','manifest.webmanifest','favicon.ico','icons/icon-192.png','icons/icon-512.png','icons/logo-emblem.png'];
+const V='tw-v11',SHELL=['./','index.html','theme.css?v=11','tw.js?v=11','chat.js?v=11','seed.js?v=11','pwa.js?v=11','manifest.webmanifest','favicon.ico','icons/icon-192.png','icons/icon-512.png','icons/logo-emblem.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
