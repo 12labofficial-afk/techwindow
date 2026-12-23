@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Tech Window Academy</string>
-    <style name="CheckoutTheme" parent="Theme.TechWindowAcademy"/>
-    <style name="Theme.TechWindowAcademy" parent="android:Theme.Material.Light.NoActionBar"/>
-</resources>

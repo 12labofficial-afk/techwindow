@@ -42,14 +42,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TechWindowTheme {
-                TwApp()
+                TwAppRoot()
             }
         }
     }
 }
 
 @Composable
-private fun TwApp() {
+private fun TwAppRoot() {
     val vm: HomeViewModel = viewModel()
     val nav = rememberNavController()
     var selectedCourse by remember { mutableStateOf<Course?>(null) }

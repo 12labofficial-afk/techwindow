@@ -1,9 +1,12 @@
 package `in`.techwindow.academy.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -84,12 +87,10 @@ fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit) {
     }
 }
 
-/** Compose's Column has no built-in scroll by default at call sites that forget it — keep this
- *  explicit so Home always scrolls even as sections are added. */
 @Composable
 private fun Modifier.verticalScrollWorkaround(): Modifier {
-    val scroll = androidx.compose.foundation.rememberScrollState()
-    return this.then(androidx.compose.foundation.verticalScroll(scroll))
+    val scroll = rememberScrollState()
+    return this.verticalScroll(scroll)
 }
 
 @Composable
@@ -159,6 +160,7 @@ private fun HeroCard(vm: HomeViewModel) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BannerCarousel(banners: List<Banner>, onClick: (Banner) -> Unit) {
     val pagerState = rememberPagerState(pageCount = { banners.size })
