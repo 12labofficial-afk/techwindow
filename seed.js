@@ -1,5 +1,6 @@
 /* Fallback demo data — used only when Supabase is not configured / unreachable. */
 window.TW_SEED={
+ "videos": [{"id":"v0","url":"https://youtu.be/6trwE-6_ijw","title":""}],
  "products": [
   {
    "id": "p0",
@@ -268,7 +269,6 @@ window.TW_SEED={
   }
  ],
  "settings": {
-  "hero_video_url": "https://youtu.be/6trwE-6_ijw",
   "hero_badge": "The Animation Zone",
   "hero_title": "Create **2D Animation** faster with premium assets",
   "hero_text": "Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI & Adobe Animate.",

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=12">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=13">
 <style>
 body{padding-bottom:0}
 .ad{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
@@ -81,10 +81,10 @@ body{padding-bottom:0}
 </style></head><body>
 <div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../config.js?v=12"></script><script src="../seed.js?v=12"></script><script src="../tw.js?v=12"></script>
+<script src="../config.js?v=13"></script><script src="../seed.js?v=13"></script><script src="../tw.js?v=13"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
-const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
 let tab=location.hash.slice(1)||'dash',cache={};
 const root=$('#root');
 const errMsg=e=>{const m=(e&&e.message)||String(e);
@@ -320,6 +320,29 @@ async function banners(){
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>bannerForm(d.find(x=>x.id===b.dataset.e)));
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this banner?'))return;try{await q(sb.from('banners').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_banners');ok('Deleted');banners()}catch(e){TW.toast(errMsg(e))}});
 }
+/* ===================== VIDEOS (home-page player — 1 to many YouTube videos) ===================== */
+async function videos(){
+ const d=await q(sb.from('videos').select('*').order('sort_order').order('created_at'));
+ view(T('Videos')+'<button class="b p" id="add">+ Add video</button></div><p class="help">Shown on the home page. With <b>1 video</b> it plays directly; with <b>more than 1</b> visitors get a picker strip to switch between them. Order = sort number (small first).</p><div class="rows">'+(d.map(v=>{const id=TW.ytId(v.url);return `<div class="row ${v.is_active?'':'off'}" style="grid-template-columns:128px 1fr auto"><div class="th" style="width:128px;height:72px">${id?`<img src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="">`:'<span>⚠️</span>'}</div><div><h4>${E(v.title||'Untitled video')}</h4><small>${id?'✓ Valid YouTube link':'⚠️ Could not read a video ID from this link'} · #${v.sort_order}${v.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${v.id}">Edit</button><button class="b d" data-d="${v.id}">Delete</button></div></div>`}).join('')||'<div class="empty"><b>No videos yet</b>Add your first YouTube video.</div>')+'</div>');
+ $('#add').onclick=()=>videoForm();
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>videoForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this video?'))return;try{await q(sb.from('videos').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_videos');ok('Deleted');videos()}catch(e){TW.toast(errMsg(e))}});
+}
+function videoForm(v){
+ v=v||{url:'',title:'',sort_order:0,is_active:true};
+ openSheet(`<h3>${v.id?'Edit video':'New video'}<button class="x" id="xx">×</button></h3><form id="vf">
+ <div class="fld"><label>YouTube link *</label><input name="url" required value="${E(v.url)}" placeholder="https://youtube.com/watch?v=… or youtu.be/…"><small class="uhint" id="vst"></small></div>
+ <div class="form2"><div class="fld"><label>Title (optional, for your own reference)</label><input name="title" value="${E(v.title)}"></div><div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${v.sort_order}"></div></div>
+ <div class="sw"><label><input type="checkbox" name="is_active" ${v.is_active?'checked':''}> Visible</label></div>
+ <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
+ $('#xx').onclick=$('#cx').onclick=closeSheet;
+ const f=$('#vf'),st=$('#vst');
+ const chk=()=>{const id=TW.ytId(f.url.value.trim());st.style.color=f.url.value.trim()?(id?'var(--grn)':'var(--red)'):'';st.textContent=f.url.value.trim()?(id?'✓ Valid YouTube link':'✗ Could not read a video ID from this link'):''};
+ f.url.addEventListener('input',chk);chk();
+ f.onsubmit=async e=>{e.preventDefault();const url=f.url.value.trim();if(!TW.ytId(url)){TW.toast('Enter a valid YouTube link');return}
+  const row={url,title:f.title.value.trim(),sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+  try{await q(v.id?sb.from('videos').update(row).eq('id',v.id):sb.from('videos').insert(row));localStorage.removeItem('tw_videos');ok();closeSheet();videos()}catch(err){TW.toast(errMsg(err))}};
+}
 function watchImg(inp,st,prev){
  let t,n=0;
  const run=()=>{clearTimeout(t);const v0=inp.value;t=setTimeout(()=>{
@@ -410,7 +433,7 @@ function testiForm(t){
 }
 /* ===================== SETTINGS ===================== */
 const FIELDS=[
- ['Homepage',[['hero_video_url','YouTube video link','url','Paste any YouTube link (watch / youtu.be / shorts)'],['hero_badge','Hero badge text'],['hero_title','Hero headline','text','Wrap words in **double stars** to highlight them in red'],['hero_text','Hero description','area']]],
+ ['Homepage',[['hero_badge','Hero badge text'],['hero_title','Hero headline','text','Wrap words in **double stars** to highlight them in red'],['hero_text','Hero description','area']]],
  ['Community stats (animated counters on home page)',[['stats_subs','YouTube Subscribers (number)','number','Type just the number, e.g. 123000 → shows 123K+. Do not type K/Cr yourself.'],['stats_shares','Instagram Followers (number)','number','Type just the number, e.g. 5000 → shows 5K+'],['stats_views','Facebook Page Followers (number)','number','Type just the number, e.g. 8000 → shows 8K+']]],
  ['YouTube subscriber counter',[['yt_handle','Channel handle','text','e.g. @TechWindow'],['yt_channel_id','…or Channel ID'],['yt_api_key','YouTube Data API key','text','Restrict this key to your website domain in Google Cloud.']]],
  ['Footer',[['footer_text','Footer text']]]];
@@ -487,6 +510,6 @@ async function users(){
  document.querySelectorAll('[data-uf]').forEach(b=>b.onclick=()=>{ufilter=b.dataset.uf;users()});
  draw();
 }
-const VIEWS={dash,products,banners,seminar,orders,chat,testi,settings,users};
+const VIEWS={dash,products,videos,banners,seminar,orders,chat,testi,settings,users};
 start();
 </script></body></html>

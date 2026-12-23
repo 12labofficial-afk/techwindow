@@ -3,12 +3,20 @@
 <meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=12"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=13"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
-.hero .vid{border-radius:28px;overflow:hidden;border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line);background:#000;aspect-ratio:16/9;align-self:center}
+.hero .vidwrap{align-self:center;min-width:0}
+.hero .vid{border-radius:28px;overflow:hidden;border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line);background:#000;aspect-ratio:16/9}
 .hero iframe{width:100%;height:100%;border:0}
+.vidpick{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.vidpick::-webkit-scrollbar{display:none}
+.vidpick button{flex:0 0 auto;width:92px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;background:#000;position:relative;opacity:.65;transition:.15s}
+.vidpick button:hover{opacity:1}
+.vidpick button.on{border-color:var(--blue);opacity:1;box-shadow:0 0 0 2px rgba(37,99,235,.25)}
+.vidpick img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:820px){.vidpick button{width:76px}}
 .bigtitle{font-size:clamp(28px,4.4vw,46px);font-weight:900;letter-spacing:-.03em;line-height:1.05;color:var(--blue)}.bigtitle em{font-style:normal;color:var(--red)}
 .lead{color:var(--muted);font-weight:600}
 .cta2{margin:60px auto 0;max-width:1400px;padding:40px 24px;text-align:center;border-radius:28px;background:var(--card);border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
@@ -61,7 +69,10 @@
   <h1 class="bigtitle" id="hTitle">Create <em>2D Animation</em> faster with premium assets</h1>
   <p class="lead" id="hText">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
   <div class="buy"><a class="btn-y" href="#courses">Start Learning ›</a></div></div>
- <div class="vid"><iframe id="heroVid" title="Tech Window" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+ <div class="vidwrap" id="vidWrap" hidden>
+  <div class="vid"><iframe id="heroVid" title="Tech Window" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+  <div class="vidpick" id="vidPick" hidden></div>
+ </div>
 </section>
 <section class="sem" id="semBox" hidden aria-label="Seminar">
  <div class="semCard"><div class="semImg" id="semImg"></div>
@@ -88,7 +99,7 @@
 <aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
 <nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><button id="navOrders2"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script><script src="seed.js?v=12"></script><script src="tw.js?v=12"></script><script src="chat.js?v=12"></script><script src="pwa.js?v=12"></script>
+<script src="config.js?v=13"></script><script src="seed.js?v=13"></script><script src="tw.js?v=13"></script><script src="chat.js?v=13"></script><script src="pwa.js?v=13"></script>
 <script>
 const E=s=>TW.esc(s);
 const f=n=>TW.money(n);
@@ -111,9 +122,22 @@ function renderProducts(){
  $('#courses').hidden=$('#crs').hidden=!cs.length;
  $('#crs').innerHTML=cs.map(p=>banner(p,cardBtn(p))).join('');
 }
+let VID=0;   // index of the currently playing video in the picker strip
+function renderVideos(list){
+ const wrap=$('#vidWrap'),pick=$('#vidPick');if(!wrap)return;
+ if(!list||!list.length){wrap.hidden=true;return}
+ if(VID>=list.length)VID=0;
+ wrap.hidden=false;
+ const play=i=>{VID=i;const id=TW.ytId(list[i].url);const u='https://www.youtube.com/embed/'+id;if($('#heroVid').getAttribute('src')!==u)$('#heroVid').src=u;
+  pick.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
+ if(list.length>1){
+  pick.hidden=false;
+  pick.innerHTML=list.map((v,i)=>`<button type="button" data-i="${i}" aria-label="${E(v.title||'Video '+(i+1))}"><img src="https://img.youtube.com/vi/${TW.ytId(v.url)}/mqdefault.jpg" alt=""></button>`).join('');
+  pick.querySelectorAll('button').forEach(b=>b.onclick=()=>play(+b.dataset.i));
+ }else{pick.hidden=true;pick.innerHTML=''}
+ play(VID);
+}
 function renderSettings(S){
- const id=TW.ytId(S.hero_video_url);
- if(id){const u='https://www.youtube.com/embed/'+id;if($('#heroVid').getAttribute('src')!==u)$('#heroVid').src=u;$('.vid').style.display=''}else $('.vid').style.display='none';
  $('#hBadge').textContent=S.hero_badge||'';$('#hBadge').style.display=S.hero_badge?'':'none';
  $('#hTitle').innerHTML=E(S.hero_title||'').replace(/\*\*(.+?)\*\*/g,'<em>$1</em>');
  $('#hText').textContent=S.hero_text||'';
@@ -290,17 +314,18 @@ async function semBuy(){
 TW.onChange(()=>SEM&&semRefreshBtn());
 
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='',lastM='';
-function paint(S,pr,T,SM){
+let lastS='',lastP='',lastT='',lastM='',lastV='';
+function paint(S,pr,T,SM,V){
  if(sig(S)!==lastS){lastS=sig(S);SETTINGS=S;renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
  if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
  if(sig(SM)!==lastM){lastM=sig(SM);renderSeminar(SM)}
+ if(sig(V)!==lastV){lastV=sig(V);renderVideos(V)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T,SM]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar()]);
- paint(S,pr,T,SM);                                                    // then fresh data from the database
+ const [S,pr,T,SM,V]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos()]);
+ paint(S,pr,T,SM,V);                                                  // then fresh data from the database
  await TW.ready;await refreshOwned();
 })();
 </script></body></html>

@@ -73,12 +73,16 @@ TW.testimonials=()=>load('testi',async()=>{
 TW.banners=()=>load('banners',async()=>{
  const {data,error}=await sb.from('banners').select('*').eq('is_active',true).order('sort_order').order('created_at');
  if(error)throw error;return data.map(r=>({id:r.id,img:r.image_url,link:r.link_url||'',title:r.title||''}))},[]);
+/* ---------- homepage YouTube videos (Admin → Videos: 1 to many, shown as a player + picker strip) ---------- */
+TW.videos=()=>load('videos',async()=>{
+ const {data,error}=await sb.from('videos').select('*').eq('is_active',true).order('sort_order').order('created_at');
+ if(error)throw error;return data.map(r=>({id:r.id,url:r.url,title:r.title||''})).filter(v=>TW.ytId(v.url))},[]);
 TW.settings=()=>load('settings',async()=>{
  const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
 
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
-TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),seminar:()=>ls.get('seminar',null),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
+TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),videos:()=>ls.get('videos',SEED.videos||[]),seminar:()=>ls.get('seminar',null),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
 
 /* ---------- community / social links (managed in Admin → Settings → Join our community) ---------- */
