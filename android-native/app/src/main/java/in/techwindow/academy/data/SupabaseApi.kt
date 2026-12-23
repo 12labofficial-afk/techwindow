@@ -54,7 +54,7 @@ object SupabaseApi {
     /** Needs the signed-in user's own access token — RLS only lets a user read their own rows. */
     suspend fun myOrders(accessToken: String): List<OrderRow> = withContext(Dispatchers.IO) {
         val req = Request.Builder()
-            .url("$SUPABASE_URL/rest/v1/orders?select=id,total,status,created_at,order_items(id,title,price),payments(id,amount,provider,status,paid_at,razorpay_payment_id)&order=created_at.desc")
+            .url("$SUPABASE_URL/rest/v1/orders?select=id,total,status,created_at,order_items(id,title,price),payments(id,amount,provider,status,created_at,paid_at,txn_ref,razorpay_order_id,razorpay_payment_id)&order=created_at.desc")
             .addHeader("apikey", SUPABASE_ANON_KEY)
             .addHeader("Authorization", "Bearer $accessToken")
             .build()

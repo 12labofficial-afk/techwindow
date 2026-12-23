@@ -58,7 +58,10 @@ data class PaymentRow(
     val amount: Double = 0.0,
     val provider: String = "",
     val status: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
     @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("txn_ref") val txnRef: String? = null,
+    @SerialName("razorpay_order_id") val razorpayOrderId: String? = null,
     @SerialName("razorpay_payment_id") val razorpayPaymentId: String? = null,
 )
 

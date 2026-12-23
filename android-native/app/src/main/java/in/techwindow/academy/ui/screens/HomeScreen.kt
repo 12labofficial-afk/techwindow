@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import `in`.techwindow.academy.auth.AuthManager
 import `in`.techwindow.academy.data.Banner
 import `in`.techwindow.academy.data.Course
 import `in`.techwindow.academy.ui.COURSE_CATS
@@ -38,6 +39,7 @@ import `in`.techwindow.academy.ui.theme.*
 import kotlinx.coroutines.delay
 import androidx.browser.customtabs.CustomTabsIntent
 import android.net.Uri
+import java.util.Calendar
 
 @Composable
 fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit, onBrowseCourses: () -> Unit = {}) {
@@ -49,6 +51,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit, onBrowseCourse
             .verticalScrollWorkaround()
     ) {
         HomeTopBar(vm)
+        GreetingBar()
         Spacer(Modifier.height(4.dp))
         HeroCard(vm, onStartLearning = onBrowseCourses)
         if (vm.banners.isNotEmpty()) {
@@ -126,6 +129,36 @@ private fun HomeTopBar(vm: HomeViewModel) {
             }
         }
     }
+}
+
+private val NIGHT_LINES = listOf(
+    "Abhi bhi jaag ke padhai kar rahe ho, %s? 🌙 Topper material ho tum!",
+    "Raat ke is pehar bhi online, %s? Neend bhi zaroori hai, par himmat hai aapki! 😄",
+    "%s, itni raat ko bhi course dekh rahe ho — dedication level: max! 🔥",
+    "Sapno mein bhi coding/course hi chal raha hai kya, %s? 😴📚",
+)
+
+private fun greetingFor(hour: Int, name: String): String = when (hour) {
+    in 5..11 -> "Good morning, $name ☀️"
+    in 12..16 -> "Good afternoon, $name 👋"
+    in 17..20 -> "Good evening, $name 🌆"
+    else -> NIGHT_LINES[hour % NIGHT_LINES.size].format(name)
+}
+
+@Composable
+private fun GreetingBar() {
+    val palette = LocalTwPalette.current
+    val user by AuthManager.user.collectAsState()
+    val name = user?.fullName?.trim()?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "there"
+    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val greeting = remember(name, hour) { greetingFor(hour, name) }
+    Text(
+        greeting,
+        color = palette.muted, fontWeight = FontWeight.Medium,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 2, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = 18.dp)
+    )
 }
 
 @Composable

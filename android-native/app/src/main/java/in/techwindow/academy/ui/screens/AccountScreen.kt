@@ -2,11 +2,18 @@ package `in`.techwindow.academy.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,14 +25,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import `in`.techwindow.academy.auth.AuthManager
 import `in`.techwindow.academy.auth.AuthUser
 import `in`.techwindow.academy.data.OrderRow
+import `in`.techwindow.academy.data.PaymentRow
 import `in`.techwindow.academy.data.SupabaseApi
 import `in`.techwindow.academy.ui.theme.LocalTwPalette
 import `in`.techwindow.academy.ui.theme.TwBlue
 import `in`.techwindow.academy.ui.theme.TwGreen
+import `in`.techwindow.academy.ui.theme.TwPalette
+import `in`.techwindow.academy.ui.theme.TwRed
 import `in`.techwindow.academy.ui.theme.TwYellow
 
 @Composable
@@ -105,6 +117,7 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
     val palette = LocalTwPalette.current
     var orders by remember { mutableStateOf<List<OrderRow>>(emptyList()) }
     var loadingOrders by remember { mutableStateOf(true) }
+    var detailOrder by remember { mutableStateOf<OrderRow?>(null) }
     val context = LocalContext.current
 
     LaunchedEffect(user.id) {
@@ -117,6 +130,8 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
         }
         loadingOrders = false
     }
+
+    detailOrder?.let { OrderDetailDialog(it, onClose = { detailOrder = null }) }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         item {
@@ -156,6 +171,7 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text("My Orders & Payment History", fontWeight = FontWeight.Bold, color = palette.ink, style = MaterialTheme.typography.titleMedium)
+            Text("Tap any order to see the full receipt", color = palette.muted, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(10.dp))
         }
 
@@ -179,7 +195,7 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
                 }
             }
         } else {
-            items(orders) { order -> OrderCard(order) }
+            items(orders) { order -> OrderCard(order, onClick = { detailOrder = order }) }
         }
 
         item {
@@ -194,62 +210,170 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
     }
 }
 
+private fun statusColorFor(status: String, palette: TwPalette) = when (status) {
+    "paid" -> TwGreen
+    "pending" -> TwYellow
+    "cancelled", "refunded" -> TwRed
+    else -> palette.muted
+}
+
 @Composable
-private fun OrderCard(order: OrderRow) {
+private fun OrderCard(order: OrderRow, onClick: () -> Unit) {
     val palette = LocalTwPalette.current
-    val statusColor = when (order.status) {
-        "paid" -> TwGreen
-        "pending" -> TwYellow
-        else -> palette.muted
-    }
-    val payment = order.payments.firstOrNull { it.status == "captured" || it.status == "paid" } ?: order.payments.firstOrNull()
+    val statusColor = statusColorFor(order.status, palette)
+    val payment = order.payments.firstOrNull { it.status == "captured" || it.status == "paid" || it.status == "success" } ?: order.payments.firstOrNull()
+
     Surface(
-        color = palette.card, shape = RoundedCornerShape(16.dp),
+        color = palette.card, shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, palette.line),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clickable(onClick = onClick)
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(
-                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    order.items.joinToString(", ") { it.title }.ifBlank { "Order" },
-                    fontWeight = FontWeight.Bold, color = palette.ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(8.dp))
-                Surface(color = statusColor.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            Box(Modifier.width(5.dp).fillMaxHeight().background(statusColor))
+            Column(Modifier.weight(1f).padding(14.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(TwBlue.copy(alpha = 0.1f)),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Filled.Receipt, contentDescription = null, tint = TwBlue, modifier = Modifier.size(18.dp)) }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                order.items.joinToString(", ") { it.title }.ifBlank { "Order" },
+                                fontWeight = FontWeight.Bold, color = palette.ink,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(formatDate(order.createdAt), color = palette.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                        }
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.muted)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("₹${order.total.toInt()}", color = TwBlue, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                    Surface(color = statusColor.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
+                        Text(
+                            order.status.replaceFirstChar { it.uppercase() }, color = statusColor,
+                            fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                if (payment != null && order.status == "paid") {
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        order.status.replaceFirstChar { it.uppercase() }, color = statusColor,
-                        fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        "Paid via ${payment.provider.ifBlank { "Razorpay" }.replaceFirstChar { it.uppercase() }}",
+                        color = TwGreen, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, maxLines = 1
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                formatDate(order.createdAt), color = palette.muted,
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(6.dp))
-            Text("₹${order.total.toInt()}", color = TwBlue, fontWeight = FontWeight.Black)
-            if (payment != null && order.status == "paid") {
+        }
+    }
+}
+
+@Composable
+private fun OrderDetailDialog(order: OrderRow, onClose: () -> Unit) {
+    val palette = LocalTwPalette.current
+    val statusColor = statusColorFor(order.status, palette)
+    val payment = order.payments.firstOrNull { it.status == "captured" || it.status == "paid" || it.status == "success" } ?: order.payments.firstOrNull()
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            color = palette.card, shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth(0.94f).padding(vertical = 24.dp)
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Column {
+                        Text("Order receipt", fontWeight = FontWeight.Black, color = palette.ink, style = MaterialTheme.typography.titleLarge)
+                        Text("#${order.id.take(8).uppercase()}", color = palette.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = palette.muted) }
+                }
+                Spacer(Modifier.height(14.dp))
+                Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp)) {
+                    Text(
+                        order.status.replaceFirstChar { it.uppercase() }, color = statusColor,
+                        fontWeight = FontWeight.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+
+                SectionLabel("ORDER DETAILS")
+                DetailRow("Order date & time", formatDate(order.createdAt))
+                DetailRow("Order ID", order.id)
+                Spacer(Modifier.height(6.dp))
+                HorizontalDivider(color = palette.line)
+                Spacer(Modifier.height(10.dp))
+
+                SectionLabel("COURSES PURCHASED")
+                order.items.forEach { item ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(item.title, color = palette.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text("₹${item.price.toInt()}", color = palette.ink, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = palette.line)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Paid via ${payment.provider.ifBlank { "Razorpay" }.replaceFirstChar { it.uppercase() }}" +
-                        (payment.paidAt?.let { " · ${formatDate(it)}" } ?: ""),
-                    color = TwGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall
-                )
-                payment.razorpayPaymentId?.takeIf { it.isNotBlank() }?.let { txn ->
-                    Text("Txn ID: $txn", color = palette.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Total paid", color = palette.ink, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                    Text("₹${order.total.toInt()}", color = TwBlue, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
                 }
+
+                if (payment != null) {
+                    Spacer(Modifier.height(8.dp))
+                    HorizontalDivider(color = palette.line)
+                    Spacer(Modifier.height(10.dp))
+                    SectionLabel("PAYMENT DETAILS")
+                    DetailRow("Payment mode", payment.provider.ifBlank { "—" }.replaceFirstChar { it.uppercase() })
+                    DetailRow("Payment status", payment.status.ifBlank { "—" }.replaceFirstChar { it.uppercase() })
+                    DetailRow("Amount", "₹${payment.amount.toInt()}")
+                    payment.paidAt?.takeIf { it.isNotBlank() }?.let { DetailRow("Paid on", formatDate(it)) }
+                    payment.createdAt?.takeIf { it.isNotBlank() }?.let { DetailRow("Payment initiated", formatDate(it)) }
+                    payment.razorpayOrderId?.takeIf { it.isNotBlank() }?.let { DetailRow("Razorpay order ID", it) }
+                    payment.razorpayPaymentId?.takeIf { it.isNotBlank() }?.let { DetailRow("Razorpay payment ID", it) }
+                    payment.txnRef?.takeIf { it.isNotBlank() }?.let { DetailRow("Transaction ref", it) }
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                    HorizontalDivider(color = palette.line)
+                    Spacer(Modifier.height(10.dp))
+                    Text("No payment record found for this order.", color = palette.muted, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Spacer(Modifier.height(18.dp))
+                Button(
+                    onClick = onClose, modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TwBlue), shape = RoundedCornerShape(14.dp)
+                ) { Text("Close", fontWeight = FontWeight.Bold) }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, color = TwBlue, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+    Spacer(Modifier.height(8.dp))
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    val palette = LocalTwPalette.current
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = palette.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.42f))
+        Text(
+            value, color = palette.ink, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(0.58f)
+        )
     }
 }
 
