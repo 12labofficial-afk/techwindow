@@ -7,7 +7,14 @@
   // Only a RETURNING visit already has a controller; a brand-new visit does not, and would
   // otherwise see one needless extra reload the moment the first service worker claims it.
   const hadController=!!navigator.serviceWorker.controller;
-  addEventListener('load',()=>navigator.serviceWorker.register(base+'sw.js').catch(()=>{}));
+  addEventListener('load',()=>navigator.serviceWorker.register(base+'sw.js').then(reg=>{
+   // Browsers only auto-check an installed PWA's sw.js for changes at most once every ~24h, which is
+   // why a device that mostly reopens an already-installed app (never a fresh browser navigation) can
+   // stay stuck on a very old version indefinitely. Force an immediate check every time the app opens
+   // or comes back to the foreground, instead of waiting for that throttle.
+   reg.update().catch(()=>{});
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{}));
   // sw.js already self.skipWaiting()s + clients.claim()s on every update, so a new version takes
   // over immediately — reload once so the page's own HTML/CSS/JS (not just the SW) is the fresh one
   // too. This is the fix for icons/styles sometimes missing on devices stuck on an old cached version.
