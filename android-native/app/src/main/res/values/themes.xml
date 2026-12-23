@@ -1,0 +1,4 @@
+<resources>
+    <style name="Theme.TechWindowAcademy" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="CheckoutTheme" parent="Theme.TechWindowAcademy" />
+</resources>

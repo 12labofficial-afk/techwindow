@@ -1,0 +1,10 @@
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/ui/theme/Theme.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/data/SupabaseApi.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/TwApp.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/ui/HomeViewModel.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/data/Models.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/ui/screens/CourseDetailScreen.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/ui/screens/HomeScreen.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/ui/screens/AccountScreen.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/MainActivity.kt
+/home/user/techwindow/android-native/app/src/main/java/in/techwindow/academy/ui/screens/CoursesScreen.kt
