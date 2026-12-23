@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tech Window — The Animation Zone</title><meta name="theme-color" content="#eaf1fc">
-<meta name="description" content="Premium 2D animation courses, backgrounds, characters and sample packs by Tech Window.">
+<meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
@@ -34,34 +34,33 @@
 .live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12px;color:var(--grn)}
 .live:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 rgba(34,165,89,.6);animation:pl 1.6s infinite}
 @keyframes pl{70%{box-shadow:0 0 0 9px rgba(34,165,89,0)}100%{box-shadow:0 0 0 0 rgba(34,165,89,0)}}
-.fl{max-width:1440px;margin:22px auto 0;padding:0 20px}
-.fl[hidden]{display:none}
-.fl .card{position:relative;max-width:980px;margin:0 auto;border-radius:28px;background:var(--card);border:2px solid #fff;padding:10px;box-shadow:0 22px 44px -18px rgba(37,99,235,.55),0 0 0 1px var(--line);animation:flt 5s ease-in-out infinite}
-@keyframes flt{50%{transform:translateY(-7px)}}
-.fl .sl{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#8ec5ff,#cfe9ff);touch-action:pan-y}
-.fl .tr{display:flex;height:100%;transition:transform .55s cubic-bezier(.4,0,.2,1)}
-.fl .sd{flex:0 0 100%;height:100%;display:block}.fl .sd img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
-.fl a.sd{cursor:pointer}
-.fl .ar{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid var(--line);font-size:20px;font-weight:900;color:var(--blue);display:grid;place-items:center;box-shadow:0 4px 12px rgba(16,33,63,.25)}
-.fl .ar.pv{left:10px}.fl .ar.nx{right:10px}
-.fl .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:7px}
-.fl .dots button{width:9px;height:9px;border-radius:99px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(16,33,63,.25);transition:.25s;padding:0}
-.fl .dots button.on{width:24px;background:var(--blue)}
-@media(prefers-reduced-motion:reduce){.fl .card{animation:none}.fl .tr{transition:none}}
-@media(max-width:820px){.fl{padding:0 14px;margin-top:16px}.fl .card{padding:6px;border-radius:22px}.fl .sl{border-radius:16px}.fl .ar{display:none}.fl .dots{bottom:7px}}
 @media(max-width:820px){.subs{padding:0 14px}.live{margin-left:0}}
 @media(max-width:820px){.hero{grid-template-columns:1fr;padding:0 14px}.cta2{margin:50px 14px 0}}
+/* course detail / orders sheets (buy flow, moved here from the removed Store page) */
+.ov{position:fixed;inset:0;background:rgba(16,33,63,.45);backdrop-filter:blur(3px);z-index:90;opacity:0;pointer-events:none;transition:.25s}.ov.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:100;background:#f5f8ff;transition:transform .3s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(16,33,63,.3)}
+.sheet.bot{left:0;right:0;bottom:0;height:92dvh;max-width:820px;margin:auto;border-radius:28px 28px 0 0;transform:translateY(105%)}
+.sheet.rt{top:0;right:0;bottom:0;width:min(430px,100%);transform:translateX(105%);border-radius:24px 0 0 24px}.sheet.on{transform:none}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line);font-weight:900;font-size:18px;color:var(--blue)}
+.x{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:20px;line-height:1}
+.sb{flex:1;overflow-y:auto;padding:16px 18px}
+.pv .bn-img{aspect-ratio:16/9;flex:none;min-height:0;border-radius:20px;margin-bottom:14px}
+.pv h2{font-size:24px;color:var(--blue);letter-spacing:-.02em;margin:10px 0}.pv .ck{margin:12px 0}.pv .buy{margin:14px 0}.pv p{color:var(--muted)}
+.sbar{display:flex;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.sbar .btn-y{flex:1;justify-content:center;height:48px}
+.ci{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.ci .bn-img{flex:0 0 96px;min-height:64px;align-self:auto;aspect-ratio:16/10}.ci .i{flex:1;min-width:0}.ci h4{font-size:14px;line-height:1.3}.ci b{color:var(--blue)}
+.tot{display:flex;justify-content:space-between;font-weight:900;font-size:19px;padding:10px 18px 0}
 </style></head><body>
 <header class="hdr"><a class="logo" href="index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>The Animation Zone</i></div></a>
- <nav><a href="index.html">Home</a><a href="store/index.html">Shop</a><a href="#courses">Courses</a><a href="store/index.html?orders=1">My Orders</a></nav><div class="sp"></div>
+ <nav><a href="index.html">Home</a><a href="#courses">Courses</a><a href="#" id="navOrders">My Orders</a></nav><div class="sp"></div>
  <div class="hdr-soc" id="hdrSoc"></div>
  <button class="login" id="authBtn">Login with Google</button></header>
-<div class="cats" id="chips"></div>
 <section class="hero">
  <div class="bn"><span class="lbl y" id="hBadge">The Animation Zone</span>
   <h1 class="bigtitle" id="hTitle">Create <em>2D Animation</em> faster with premium assets</h1>
   <p class="lead" id="hText">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
-  <div class="buy"><a class="btn-y" href="store/index.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Shop Now ›</a><a class="btn-y btn-w" href="#courses">Start Learning</a></div></div>
+  <div class="buy"><a class="btn-y" href="#courses">Start Learning ›</a></div></div>
  <div class="vid"><iframe id="heroVid" title="Tech Window" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
 </section>
 <section class="sem" id="semBox" hidden aria-label="Seminar">
@@ -76,41 +75,41 @@
   <div class="sc"><div class="si">↗</div><div class="sn" data-k="stats_shares" data-div="1000" data-suf="K" data-dec="1" data-to="5000">0</div><small>Shares</small></div>
   <div class="sc"><div class="si">👁</div><div class="sn" data-k="stats_views" data-div="10000000" data-suf=" Cr" data-dec="2" data-to="30000000">0</div><small>Total Views</small></div>
  </div><a class="btn-y" id="statSub" href="https://www.youtube.com/" target="_blank" rel="noopener">Subscribe on YouTube</a></section>
-<section class="fl" id="flBox" hidden aria-label="Featured"><div class="card"><div class="sl" id="flSl"><div class="tr" id="flTr"></div><button class="ar pv" id="flP" aria-label="Previous">‹</button><button class="ar nx" id="flN" aria-label="Next">›</button><div class="dots" id="flD"></div></div></div></section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <div class="wrap">
- <div class="sec" id="courses" hidden><div><small>Popular Courses</small><h2>Academic Programs</h2></div><a class="all" href="store/index.html?c=Courses">View all →</a></div><div class="grid" id="crs" hidden></div>
- <div class="sec"><div><small>Popular Products</small><h2>Most Selling</h2></div><a class="all" href="store/index.html">View all →</a></div><div class="grid" id="prods"></div>
+ <div class="sec" id="courses" hidden><div><small>Popular Courses</small><h2>Academic Programs</h2></div></div><div class="grid" id="crs" hidden></div>
  <div class="sec" hidden><div><small>Testimonials</small><h2>What Our Students Say</h2></div></div><div class="tests" id="tst"></div>
 </div>
-<section class="cta2"><h2>Ready to start animating?</h2><p>Grab premium assets or join a free demo class today.</p><a class="btn-y" href="store/index.html" style="display:inline-flex"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Browse the Store ›</a></section>
+<section class="cta2"><h2>Ready to start animating?</h2><p>Join a course and start animating today.</p><a class="btn-y" href="#courses" style="display:inline-flex">Browse Courses ›</a></section>
 <footer><div class="soc" id="soc"></div><span id="fText">© Tech Window 2025 · The Animation Zone</span><div class="flinks"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="delete-account.html">Delete Account</a></div></footer>
-<nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="store/index.html"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.2 12.2a1 1 0 01-1 .8H6.2a1 1 0 01-1-.8zM8 7a4 4 0 018 0"/></svg><span>Shop</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><a href="store/index.html?orders=1"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></a><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
+<div class="ov" id="ov"></div>
+<aside class="sheet bot" id="pSheet"><div class="sh"><span id="pCat">Course</span><button class="x" data-close>×</button></div><div class="sb pv" id="pBody"></div><div class="sbar" id="pBar"></div></aside>
+<aside class="sheet rt" id="bSheet"><div class="sh">My Orders<button class="x" data-close>×</button></div><div class="sb" id="bBody"></div></aside>
+<aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
+<nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><button id="navOrders2"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script><script src="seed.js"></script><script src="tw.js"></script><script src="chat.js"></script><script src="pwa.js"></script>
 <script>
 const E=s=>TW.esc(s);
-const ICON={Courses:'🎓','Sample Pack':'📦',Backgrounds:'🏞️',Characters:'🧑‍🎨'};
 const f=n=>TW.money(n);
 const off=p=>p.orig>p.price?Math.round((1-p.price/p.orig)*100):0;
-const imgTag=p=>`<div class="bn-img"><span>${ICON[p.type]||'🛍️'}</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
-function banner(p,btn,href){
+const imgTag=p=>`<div class="bn-img"><span>🎓</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+function banner(p,btn){
  const o=off(p);
- return `<article class="bn" data-id="${E(p.id)}" ${href?`data-href="${href}" tabindex="0" role="link"`:'tabindex="0"'}>${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
- <div class="bn-body">${p.label?`<span class="lbl ${p.type==='Sample Pack'?'r':'y'}">${E(p.label)}</span>`:''}<h3 class="sm">${E(p.title)}</h3>
+ return `<article class="bn" data-id="${E(p.id)}" tabindex="0" role="link">${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
+ <div class="bn-body">${p.label?`<span class="lbl y">${E(p.label)}</span>`:''}<h3 class="sm">${E(p.title)}</h3>
  <ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul>
- <div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now ${p.type==='Courses'?'red':''}">${p.price?f(p.price):'FREE'}</span>${btn}</div></div></article>`}
+ <div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now red">${p.price?f(p.price):'FREE'}</span>${btn}</div></div></article>`}
 
 const $=s=>document.querySelector(s);
-const btn='<a class="btn-y"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.1a2 2 0 002-1.5L21.5 8H6"/></svg>Buy Now ›</a>',go='store/index.html';
 let P=[];
+const owned=id=>BUY.owned.has(id);
+const get=id=>P.find(p=>p.id===id);
+const cardBtn=p=>owned(p.id)?'<button class="btn-y" disabled>✓ Owned</button>':`<button class="btn-y" data-buy="${E(p.id)}">Buy Now ›</button>`;
 function renderProducts(){
- const cs=P.filter(p=>p.type==='Courses'),rest=P.filter(p=>p.type!=='Courses').sort((a,b)=>b.pop-a.pop).slice(0,8);
+ const cs=P.filter(p=>p.type==='Courses');
  $('#courses').hidden=$('#crs').hidden=!cs.length;
- $('#crs').innerHTML=cs.map(p=>banner(p,btn,go+'?p='+encodeURIComponent(p.id))).join('');
- $('#prods').innerHTML=rest.length?rest.map(p=>banner(p,btn,go+'?p='+encodeURIComponent(p.id))).join(''):'<div class="empty"><b>No products yet</b>Check back soon.</div>';
- const cats=[...new Set(P.map(p=>p.type))];
- $('#chips').innerHTML=cats.map(c=>`<a class="cat" href="store/index.html?c=${encodeURIComponent(c)}">${E(c)}</a>`).join('');
+ $('#crs').innerHTML=cs.map(p=>banner(p,cardBtn(p))).join('');
 }
 function renderSettings(S){
  const id=TW.ytId(S.hero_video_url);
@@ -161,27 +160,75 @@ function subs(S){
  load();if(!subs.t)subs.t=setInterval(load,60000);
  document.addEventListener('visibilitychange',()=>!document.hidden&&load());
 }
-/* floating 16:9 banner slider (images + links come from Admin → Banners) */
-const FL={i:0,n:0,t:null,x:null};
-const flLink=u=>{u=(u||'').trim();if(!u)return '';const s=TW.safeUrl(u);if(s)return s;return /^[\w\-./?=&#%]+$/.test(u)&&!u.startsWith('//')?u:''};
-function flGo(i){FL.i=(i+FL.n)%FL.n;$('#flTr').style.transform='translateX('+(-FL.i*100)+'%)';document.querySelectorAll('#flD button').forEach((b,k)=>b.classList.toggle('on',k===FL.i))}
-function flAuto(){clearInterval(FL.t);if(FL.n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)FL.t=setInterval(()=>{if(!document.hidden)flGo(FL.i+1)},4500)}
-function renderBanners(B){
- B=(B||[]).filter(b=>TW.safeUrl(b.img));FL.n=B.length;$('#flBox').hidden=!B.length;clearInterval(FL.t);
- $('#flTr').innerHTML=B.map(b=>{const l=flLink(b.link),im=`<img src="${E(TW.safeUrl(b.img))}" alt="${E(b.title||'Tech Window')}" draggable="false" ${B[0]===b?'':'loading="lazy"'} onerror="this.remove()">`;
-  return l?`<a class="sd" href="${E(l)}" ${/^https?:/i.test(l)?'target="_blank" rel="noopener"':''}>${im}</a>`:`<div class="sd">${im}</div>`}).join('');
- $('#flD').innerHTML=B.length>1?B.map((_,k)=>`<button aria-label="Slide ${k+1}"></button>`).join(''):'';
- $('#flP').style.display=$('#flN').style.display=B.length>1?'':'none';
- FL.i=0;if(B.length){flGo(0);flAuto()}
+/* ---------- course detail sheet + direct Buy Now / checkout (no cart — one course at a time; moved here from the removed Store page) ---------- */
+const BUY={owned:new Set(),files:{}};
+const open=id=>{$('#ov').classList.add('on');$(id).classList.add('on');document.documentElement.style.overflow='hidden'};
+const closeAll=()=>{$('#ov').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));document.documentElement.style.overflow=''};
+function product(id){const p=get(id);if(!p)return;$('#pCat').textContent=p.type;const o=off(p);
+ $('#pBody').innerHTML=`${imgTag(p)}${p.label?`<span class="lbl y">${E(p.label)}</span>`:''}<h2>${E(p.title)}</h2><ul class="ck">${(p.pts||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul><div class="buy">${o?`<span class="old">${f(p.orig)}</span>`:''}<span class="now red">${p.price?f(p.price):'FREE'}</span>${o?`<span class="lbl r">${o}% OFF</span>`:''}</div>${p.desc?`<p>${E(p.desc)}</p>`:''}<p>Access unlocks after payment is confirmed.</p>`;
+ $('#pBar').innerHTML=owned(id)?'<button class="btn-y" disabled>✓ Purchased</button>':`<button class="btn-y" data-buy="${E(id)}">Buy Now ›</button>`;open('#pSheet')}
+async function checkout(ids){
+ ids=ids.filter(id=>get(id)&&!owned(id));
+ if(!ids.length)return;
+ if(!TW.configured)return TW.toast('Backend (Supabase) abhi connected nahi hai');
+ await TW.ready;
+ if(!TW.user){closeAll();return TW.loginModal('Login with Google to buy.')}
+ if(!TW.rzpOn(SETTINGS))return TW.toast('Online payment is not available right now. Please try again later.');
+ try{
+  TW.toast('Opening secure payment…');
+  const oid=await TW.placeOrder(ids);
+  closeAll();
+  await payNow(oid);
+ }catch(e){TW.toast(e.message||'Order failed')}
 }
-(function(){const sl=$('#flSl');
- $('#flP').onclick=()=>{flGo(FL.i-1);flAuto()};$('#flN').onclick=()=>{flGo(FL.i+1);flAuto()};
- $('#flD').onclick=e=>{const k=[...e.currentTarget.children].indexOf(e.target.closest('button'));if(k>=0){flGo(k);flAuto()}};
- sl.addEventListener('mouseenter',()=>clearInterval(FL.t));sl.addEventListener('mouseleave',flAuto);
- sl.addEventListener('touchstart',e=>{FL.x=e.touches[0].clientX;clearInterval(FL.t)},{passive:true});
- sl.addEventListener('touchend',e=>{if(FL.x!=null&&FL.n>1){const d=e.changedTouches[0].clientX-FL.x;if(Math.abs(d)>40)flGo(FL.i+(d<0?1:-1))}FL.x=null;flAuto()});
- sl.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){flGo(FL.i-1);flAuto()}if(e.key==='ArrowRight'){flGo(FL.i+1);flAuto()}});
-})();
+async function payNow(id){
+ try{
+  const r=await TW.rzpPay(id);
+  if(r==='dismissed'){TW.toast('Payment not completed');return showOrder(id)}
+  TW.toast('Confirming payment…');
+  let ord;for(let i=0;i<8;i++){ord=(await TW.myOrders()).find(x=>x.id===id);if(ord&&ord.status==='paid')break;await new Promise(z=>setTimeout(z,2500))}
+  await refreshOwned();
+  if(ord&&ord.status==='paid')TW.toast('Payment successful ✓');
+  return showOrder(id)
+ }catch(err){TW.toast(err.message||'Payment failed');return showOrder(id)}
+}
+async function showOrder(id){
+ try{const o=(await TW.myOrders()).find(x=>x.id===id);if(!o)return;if(o.status==='paid')BUY.files=await TW.downloads();closeAll();setTimeout(()=>payView(o),60)}catch(e){}
+}
+function payView(o){
+ const paid=o.status==='paid';
+ const items=(o.order_items||[]).map(i=>{const u=paid&&BUY.files[i.product_id];return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span>${E(i.title)}</span>${u?`<a class="btn-y" style="height:36px;font-size:13px;flex:none" target="_blank" rel="noopener" href="${E(u)}">Download ›</a>`:`<b>${f(i.price)}</b>`}</div>`}).join('');
+ $('#oBody').innerHTML=`<div style="text-align:center"><div class="stt ${o.status}">${paid?'paid ✓':o.status}</div><h3 style="font-size:26px;margin:8px 0;color:var(--blue)">${f(o.total)}</h3><small style="color:var(--muted)">Order #${E(o.id.slice(0,8).toUpperCase())}</small></div>
+ <div class="ci" style="display:block">${items}</div>
+ ${paid?`<p style="margin:14px 0;color:var(--grn);font-weight:800;text-align:center">Payment confirmed ✓ — your course is unlocked. Open it in the <b>TW Courses</b> app, or see <b>My Orders</b> anytime.</p>`:''}
+ ${o.status==='pending'?(TW.rzpOn(SETTINGS)?`<button class="btn-y" id="rzpBtn" data-rzp="${E(o.id)}" style="width:100%;justify-content:center;margin:14px 0 6px">Pay ${f(o.total)} securely ›</button><small style="display:block;text-align:center;color:var(--muted)">UPI · Cards · NetBanking · Wallets — unlocks automatically after payment</small>`:'<p style="margin:14px 0;color:var(--muted);text-align:center">Online payment is not available right now. Please try again later.</p>'):''}
+ ${o.status==='cancelled'||o.status==='refunded'?`<p style="margin:14px 0;color:var(--muted);text-align:center">This order is ${o.status}.</p>`:''}`;
+ open('#oSheet')}
+async function orders(){
+ if(!TW.configured)return TW.toast('Backend (Supabase) abhi connected nahi hai');
+ await TW.ready;
+ if(!TW.user)return TW.loginModal('Login to see your orders and downloads.');
+ $('#bBody').innerHTML='<div class="empty">Loading…</div>';open('#bSheet');
+ try{
+  const o=await TW.myOrders();BUY.files=await TW.downloads();
+  $('#bBody').innerHTML=o.length?o.map(x=>`<div class="ci" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Order #${E(x.id.slice(0,8).toUpperCase())}</b><span class="stt ${x.status}">${x.status}</span></div>
+   <small style="color:var(--muted)">${new Date(x.created_at).toLocaleString()} · ${f(x.total)}</small>
+   ${(x.order_items||[]).map(i=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><span>${E(i.title)}</span>${x.status==='paid'&&BUY.files[i.product_id]?`<a class="btn-y" style="height:32px;font-size:13px" target="_blank" rel="noopener" href="${E(BUY.files[i.product_id])}">Download ›</a>`:`<b>${f(i.price)}</b>`}</div>`).join('')}
+   ${x.status==='pending'?`<button class="btn-y" style="margin-top:8px;height:36px;font-size:13px" data-pay="${E(x.id)}">Pay now ›</button>`:''}</div>`).join(''):'<div class="empty"><b>No orders yet</b>Courses you buy will show up here.</div>';
+ }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load orders</b>'+E(e.message||'')+'</div>'}
+}
+async function refreshOwned(){BUY.owned=await TW.ownedIds();renderProducts()}
+TW.onChange(refreshOwned);
+document.addEventListener('click',async e=>{const t=e.target;let el;
+ if(el=t.closest('[data-buy]')){e.stopPropagation();closeAll();return checkout([el.dataset.buy])}
+ if(el=t.closest('[data-pay]')){closeAll();return payNow(el.dataset.pay)}
+ if(el=t.closest('[data-rzp]')){el.disabled=true;await payNow(el.dataset.rzp);return}
+ if(t.closest('[data-close]')||t.id==='ov')return closeAll();
+ if(t.closest('#navOrders,#navOrders2')){e.preventDefault();return orders()}
+ if(el=t.closest('.bn[data-id]'))return product(el.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+const qs=new URLSearchParams(location.search);
+if(qs.get('orders'))TW.ready.then(orders);
 /* ---------- Seminar banner (Admin → Seminar); shows only when the admin toggles it Visible ---------- */
 let SEM=null,SETTINGS={};
 function renderSeminar(s){
@@ -232,19 +279,17 @@ async function semBuy(){
 TW.onChange(()=>SEM&&semRefreshBtn());
 
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='',lastB='',lastM='';
-function paint(S,pr,T,B,SM){
+let lastS='',lastP='',lastT='',lastM='';
+function paint(S,pr,T,SM){
  if(sig(S)!==lastS){lastS=sig(S);SETTINGS=S;renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
  if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
- if(sig(B)!==lastB){lastB=sig(B);renderBanners(B)}
  if(sig(SM)!==lastM){lastM=sig(SM);renderSeminar(SM)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.banners(),TW.cache.seminar());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T,B,SM]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.banners(),TW.seminar()]);
- paint(S,pr,T,B,SM);                                                    // then fresh data from the database
+ const [S,pr,T,SM]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar()]);
+ paint(S,pr,T,SM);                                                    // then fresh data from the database
+ await TW.ready;await refreshOwned();
 })();
-document.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-href]');if(c)location.href=c.dataset.href}});
-document.addEventListener('click',e=>{const c=e.target.closest('[data-href]');if(c)location.href=c.dataset.href});
 </script></body></html>

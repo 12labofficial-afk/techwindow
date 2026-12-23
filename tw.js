@@ -140,7 +140,7 @@ TW.accountMenu=()=>{
  if(!TW.user)return TW.loginModal();
  const a=TW.avatar(),adm=TW.isAdmin();
  const o=modal('<button class="x mdl-x" data-x aria-label="Close">×</button><div class="acc">'+(a?'<img src="'+TW.esc(a)+'" alt="" referrerpolicy="no-referrer">':'<div class="av0">'+TW.esc(TW.name()[0]||'U')+'</div>')+'<h3>'+TW.esc(TW.name())+'</h3><p>'+TW.esc(TW.user.email||'')+'</p></div>'
-  +'<a class="mi" href="'+BASE+'store/index.html?orders=1">📦 My Orders &amp; Downloads</a>'
+  +'<a class="mi" href="'+BASE+'index.html?orders=1">📦 My Orders &amp; Downloads</a>'
   +(adm?'<a class="mi" href="'+BASE+'admin/index.html">⚙️ Admin Panel</a>':'')
   +'<a class="mi" href="'+BASE+'privacy.html">🔒 Privacy Policy</a>'
   +'<button class="mi out" id="twOut">Logout</button>'

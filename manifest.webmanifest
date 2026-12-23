@@ -1,7 +1,7 @@
 {
   "name": "Tech Window – The Animation Zone",
   "short_name": "Tech Window",
-  "description": "Premium 2D animation courses, backgrounds, characters and sample packs.",
+  "description": "Premium 2D animation courses by Tech Window.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -14,7 +14,7 @@
     {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Shop", "url": "./store/index.html"},
-    {"name": "Courses", "url": "./store/index.html?c=Courses"}
+    {"name": "Courses", "url": "./index.html#courses"},
+    {"name": "My Orders", "url": "./index.html?orders=1"}
   ]
 }
