@@ -17,6 +17,10 @@ nav{display:flex;gap:2px;margin-left:14px}
 nav a{padding:8px 13px;border-radius:10px;color:var(--muted);font-weight:700;font-size:14px}
 nav a:hover{color:var(--blue);background:#e6eeff}
 .sp{flex:1}
+.hdr-soc{display:flex;align-items:center;gap:7px;margin-right:4px}
+.hdr-soc .si-ic{width:32px;height:32px;box-shadow:none}
+.hdr-soc .si-ic svg{width:16px;height:16px}
+@media(max-width:480px){.hdr-soc{gap:5px}.hdr-soc .si-ic{width:28px;height:28px}.hdr-soc .si-ic svg{width:14px;height:14px}}
 .ib{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);transition:.15s;box-shadow:0 2px 6px rgba(37,99,235,.08)}
 .ib:hover{border-color:var(--blue2)}.ib:active{transform:scale(.92)}
 .ib svg{width:20px;height:20px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
