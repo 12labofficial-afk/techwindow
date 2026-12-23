@@ -1,5 +1,6 @@
 package `in`.techwindow.academy
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +21,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import `in`.techwindow.academy.auth.AuthManager
 import `in`.techwindow.academy.data.Course
 import `in`.techwindow.academy.ui.HomeViewModel
 import `in`.techwindow.academy.ui.screens.AccountScreen
@@ -45,12 +47,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AuthManager.init(applicationContext)
+        intent?.let { AuthManager.handleRedirect(applicationContext, it) }
         setContent {
             TechWindowTheme {
                 TwAppRoot()
                 UpdateGate()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        AuthManager.handleRedirect(applicationContext, intent)
     }
 }
 

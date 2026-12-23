@@ -45,4 +45,18 @@ object SupabaseApi {
         val rows = json.decodeFromString(ListSerializer(SettingRow.serializer()), body)
         Settings(rows.associate { it.key to (it.value ?: "") })
     }
+
+    /** Needs the signed-in user's own access token — RLS only lets a user read their own rows. */
+    suspend fun myOrders(accessToken: String): List<OrderRow> = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/orders?select=id,total,status,created_at,order_items(id,title,price)&order=created_at.desc")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
+            val body = resp.body?.string() ?: "[]"
+            json.decodeFromString(ListSerializer(OrderRow.serializer()), body)
+        }
+    }
 }

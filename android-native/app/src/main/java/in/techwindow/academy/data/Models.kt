@@ -45,5 +45,21 @@ data class Settings(val map: Map<String, String> = emptyMap()) {
     operator fun get(key: String): String? = map[key]
 }
 
+@Serializable
+data class OrderItemRow(
+    val id: String,
+    val title: String = "",
+    val price: Double = 0.0,
+)
+
+@Serializable
+data class OrderRow(
+    val id: String,
+    val total: Double = 0.0,
+    val status: String = "",
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("order_items") val items: List<OrderItemRow> = emptyList(),
+)
+
 const val SUPABASE_URL = "https://nynjkqkxvoqieobmndyi.supabase.co"
 const val SUPABASE_ANON_KEY = "sb_publishable_1XtdYsv37aJz18WaGLq0fg_RMr4Z-M9"

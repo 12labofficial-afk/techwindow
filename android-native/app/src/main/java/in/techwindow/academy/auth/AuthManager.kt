@@ -1,0 +1,191 @@
+package `in`.techwindow.academy.auth
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
+import `in`.techwindow.academy.data.SUPABASE_ANON_KEY
+import `in`.techwindow.academy.data.SUPABASE_URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+/** Who is signed in, mirroring the website's `profiles` row (TW.profile in tw.js). */
+data class AuthUser(
+    val id: String,
+    val email: String,
+    val fullName: String,
+    val avatarUrl: String,
+    val role: String
+)
+
+private const val PREFS = "tw_auth"
+private const val REDIRECT_URI = "in.techwindow.academy://login-callback"
+
+/**
+ * Google sign-in without the Google Sign-In SDK: Supabase's own hosted OAuth page
+ * does the Google consent screen for us (identical to the website's flow in tw.js),
+ * opened in a Chrome Custom Tab, and redirects back into this app via a custom-scheme
+ * link that AndroidManifest registers. The tokens it hands back are stored locally
+ * and used to call Supabase's REST API directly (no supabase-js on Android).
+ */
+object AuthManager {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val client = OkHttpClient()
+    private val _user = MutableStateFlow<AuthUser?>(null)
+    val user: StateFlow<AuthUser?> = _user
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun init(context: Context) {
+        val p = prefs(context)
+        if (p.getString("access_token", null) != null) {
+            refreshAndLoad(context)
+        }
+    }
+
+    fun startSignIn(context: Context) {
+        val authorizeUrl = "$SUPABASE_URL/auth/v1/authorize?provider=google&redirect_to=$REDIRECT_URI"
+        val intent = CustomTabsIntent.Builder().build()
+        intent.launchUrl(context, Uri.parse(authorizeUrl))
+    }
+
+    /** Called from MainActivity when the login-callback deep link comes back in. */
+    fun handleRedirect(context: Context, intent: Intent) {
+        val uri = intent.data ?: return
+        if (uri.scheme != "in.techwindow.academy" || uri.host != "login-callback") return
+        // Supabase returns the tokens after a "#", which Uri treats as the fragment.
+        val fragment = uri.fragment ?: uri.getQueryParameter("error_description")?.let { "error=$it" } ?: return
+        val params = fragment.split("&").associate { pair ->
+            val idx = pair.indexOf('=')
+            if (idx < 0) pair to "" else Uri.decode(pair.substring(0, idx)) to Uri.decode(pair.substring(idx + 1))
+        }
+        val accessToken = params["access_token"] ?: return
+        val refreshToken = params["refresh_token"] ?: ""
+        prefs(context).edit()
+            .putString("access_token", accessToken)
+            .putString("refresh_token", refreshToken)
+            .apply()
+        loadUser(context, accessToken)
+    }
+
+    fun signOut(context: Context) {
+        prefs(context).edit().clear().apply()
+        _user.value = null
+    }
+
+    /** The access token to send with an authenticated REST call (e.g. a user's own orders). */
+    suspend fun accessToken(context: Context): String? = withContext(Dispatchers.IO) {
+        prefs(context).getString("access_token", null)
+    }
+
+    private fun refreshAndLoad(context: Context) {
+        val token = prefs(context).getString("access_token", null) ?: return
+        loadUser(context, token)
+    }
+
+    private fun loadUser(context: Context, accessToken: String) {
+        _loading.value = true
+        Thread {
+            try {
+                val req = Request.Builder()
+                    .url("$SUPABASE_URL/auth/v1/user")
+                    .header("apikey", SUPABASE_ANON_KEY)
+                    .header("Authorization", "Bearer $accessToken")
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        tryRefreshToken(context)
+                        return@use
+                    }
+                    val body = resp.body?.string() ?: return@use
+                    val obj = json.parseToJsonElement(body).jsonObject
+                    val id = obj["id"]?.jsonPrimitive?.content ?: return@use
+                    val email = obj["email"]?.jsonPrimitive?.content ?: ""
+                    val meta = obj["user_metadata"]?.jsonObject
+                    val fullName = meta?.get("full_name")?.jsonPrimitive?.content
+                        ?: meta?.get("name")?.jsonPrimitive?.content ?: email
+                    val avatar = meta?.get("avatar_url")?.jsonPrimitive?.content
+                        ?: meta?.get("picture")?.jsonPrimitive?.content ?: ""
+                    fetchProfileAndSet(accessToken, id, email, fullName, avatar)
+                }
+            } catch (e: Exception) {
+                // keep whatever we had; a flaky network shouldn't sign the user out
+            } finally {
+                _loading.value = false
+            }
+        }.start()
+    }
+
+    private fun fetchProfileAndSet(accessToken: String, id: String, email: String, fullName: String, avatar: String) {
+        var role = "user"
+        var name = fullName
+        var pic = avatar
+        try {
+            val req = Request.Builder()
+                .url("$SUPABASE_URL/rest/v1/profiles?id=eq.$id&select=role,full_name,avatar_url")
+                .header("apikey", SUPABASE_ANON_KEY)
+                .header("Authorization", "Bearer $accessToken")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string()
+                if (resp.isSuccessful && !body.isNullOrBlank()) {
+                    val row = json.parseToJsonElement(body).jsonArray.firstOrNull()?.jsonObject
+                    if (row != null) {
+                        role = row["role"]?.jsonPrimitive?.content ?: role
+                        name = row["full_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: name
+                        pic = row["avatar_url"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: pic
+                    }
+                }
+            }
+        } catch (e: Exception) {
+        }
+        _user.value = AuthUser(id, email, name, pic, role)
+    }
+
+    private fun tryRefreshToken(context: Context) {
+        val refreshToken = prefs(context).getString("refresh_token", null)
+        if (refreshToken.isNullOrBlank()) {
+            signOut(context)
+            return
+        }
+        try {
+            val bodyJson = """{"refresh_token":"$refreshToken"}"""
+            val req = Request.Builder()
+                .url("$SUPABASE_URL/auth/v1/token?grant_type=refresh_token")
+                .header("apikey", SUPABASE_ANON_KEY)
+                .post(bodyJson.toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string()
+                if (resp.isSuccessful && !body.isNullOrBlank()) {
+                    val obj = json.parseToJsonElement(body).jsonObject
+                    val newAccess = obj["access_token"]?.jsonPrimitive?.content
+                    val newRefresh = obj["refresh_token"]?.jsonPrimitive?.content
+                    if (newAccess != null) {
+                        prefs(context).edit()
+                            .putString("access_token", newAccess)
+                            .putString("refresh_token", newRefresh ?: refreshToken)
+                            .apply()
+                        loadUser(context, newAccess)
+                        return
+                    }
+                }
+                signOut(context)
+            }
+        } catch (e: Exception) {
+            // leave the stored (possibly stale) session alone; next launch retries
+        }
+    }
+}
