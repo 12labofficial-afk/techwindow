@@ -91,11 +91,7 @@ let tab=location.hash.slice(1)||'dash',cache={};
 const root=$('#root');
 const errMsg=e=>{const m=(e&&e.message)||String(e);
  if(/row-level security|row level security/i.test(m)){
-  // A real admin hitting RLS means their token is genuinely dead (not just old) — refreshSession()
-  // alone can't fix that. Sign out right away so the next action is a single "Continue with Google"
-  // click instead of the user having to hunt for Logout themselves.
-  if(!sessionStorage.tw_stale_kicked){sessionStorage.tw_stale_kicked='1';TW.signOut().then(()=>location.reload())}
-  return 'Your login session expired. Signing you out — please log back in with Google and try again.';
+  return 'Permission error while saving. If this keeps happening after a re-login, it is a setup problem, not a login problem — please tell the developer.';
  }
  return m};
 async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
@@ -112,7 +108,6 @@ async function start(){
  await TW.ready;
  if(!TW.user)return gate('Admin login','Sign in with the Google account that has admin access.','<button class="gbtn" id="gBtn">Continue with Google</button>');
  if(!TW.isAdmin())return gate('Access denied',`${E(TW.user.email)} is not an admin. Run the “make yourself admin” SQL line in Supabase for this email.`,'<button class="b" id="gOut">Logout</button> <a class="b" href="../index.html" style="display:inline-flex;align-items:center">Back to site</a>');
- sessionStorage.removeItem('tw_stale_kicked');   // this session is good — allow a future stale-token self-heal again
  shell();go(tab);chatLive();ensurePush();
 }
 function shell(){
