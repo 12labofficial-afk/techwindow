@@ -85,6 +85,8 @@ body{padding-bottom:0}
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
 const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+/* Course category tabs shown on the home page under "Academic Programs" — keep this in sync with index.html's COURSE_CATS */
+const COURSE_CATS=['Animation Courses','YouTube Mastery','Website Design','Tailoring Courses'];
 let tab=location.hash.slice(1)||'dash',cache={};
 const root=$('#root');
 const errMsg=e=>{const m=(e&&e.message)||String(e);
@@ -118,7 +120,7 @@ function shell(){
  const side=TABS.map(t=>`<button class="tab" data-t="${t[0]}"><span>${t[1]}</span>${t[2]}${bd(t)}</button>`).join('');
  const SH={dash:'Home',products:'Courses',banners:'Banner',seminar:'Sem',orders:'Orders',chat:'Chat',testi:'Reviews',settings:'Setup',users:'Users'};
  const mn=TABS.map(t=>`<button data-t="${t[0]}" style="position:relative"><i>${t[1]}</i><span class="ml">${SH[t[0]]||t[2]}</span>${bd(t)}</button>`).join('');
- root.innerHTML=`<header class="mtop"><a class="logo" href="../index.html" aria-label="Back to site"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a><a class="site" href="../index.html" id="mSite">🌐 View site</a><button class="out" id="mLo" aria-label="Logout" title="Logout">🚪</button></header><div class="ad"><aside class="side"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a>${side}<div style="flex:1"></div><a class="tab" href="../index.html">🌐 View site</a><button class="tab" id="lo">🚪 Logout</button></aside><main class="main" id="view"></main></div><nav class="mnav">${mn}</nav><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
+ root.innerHTML=`<header class="mtop"><a class="logo" href="../index.html" aria-label="Back to site"><div class="tw">TW</div><div class="lt"><b>Tech Window Academy</b><i>Admin Panel</i></div></a><a class="site" href="../index.html" id="mSite">🌐 View site</a><button class="out" id="mLo" aria-label="Logout" title="Logout">🚪</button></header><div class="ad"><aside class="side"><a class="logo" href="../index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window Academy</b><i>Admin Panel</i></div></a>${side}<div style="flex:1"></div><a class="tab" href="../index.html">🌐 View site</a><button class="tab" id="lo">🚪 Logout</button></aside><main class="main" id="view"></main></div><nav class="mnav">${mn}</nav><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
  $('#lo').onclick=$('#mLo').onclick=()=>TW.signOut().then(()=>location.reload());
  $('#sh').addEventListener('mousedown',e=>{if(e.target.id==='sh')closeSheet()});
@@ -133,17 +135,17 @@ const ok=m=>TW.toast(m||'Saved ✓');
 /* ===================== DASHBOARD ===================== */
 async function dash(){
  const [o,p0,ur]=await Promise.all([q(sb.from('orders').select('*,profiles(email,full_name)').order('created_at',{ascending:false}).limit(1000)),q(sb.from('products').select('id,is_active,category')),sb.from('profiles').select('id,created_at',{count:'exact'}).limit(10000)]);
- const p=p0.filter(x=>x.category==='Courses');
+ const p=p0.filter(x=>x.category!=='Seminar');
  if(ur.error)throw ur.error;const u=ur.data||[],uTotal=ur.count==null?u.length:ur.count,uWeek=u.filter(x=>Date.now()-new Date(x.created_at)<6048e5).length;
  const paid=o.filter(x=>x.status==='paid'),rev=paid.reduce((a,x)=>a+x.total,0),pend=o.filter(x=>x.status==='pending');
  view(T('Dashboard')+'</div><div class="stats">'+[['Registered users',uTotal],['New users (7 days)',uWeek],['Revenue',TW.money(rev)],['Paid orders',paid.length],['Pending',pend.length],['Courses',p.length]].map(x=>`<div class="panel stat"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')+'</div>'
   +'<h3 style="margin:6px 0 10px">Recent orders</h3><div class="rows">'+(o.slice(0,8).map(ordRow).join('')||'<div class="empty">No orders yet</div>')+'</div>');
  bindOrd();
 }
-/* ===================== COURSES (products table, category = 'Courses' only — the old multi-category Store was removed from the site) ===================== */
+/* ===================== COURSES (products table, category = one of COURSE_CATS — matches the home page's tabs) ===================== */
 async function products(){
- const d=(await q(sb.from('products').select('*').order('sort_order').order('created_at',{ascending:false}))).filter(p=>p.category==='Courses');cache.products=d;
- view(T('Courses')+'<button class="b p" id="add">+ Add course</button></div><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts"><button class="b" data-l="${p.id}">🎬 Lessons</button><button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No courses</b>Add your first course.</div>')+'</div>');
+ const d=(await q(sb.from('products').select('*').order('sort_order').order('created_at',{ascending:false}))).filter(p=>p.category!=='Seminar');cache.products=d;
+ view(T('Courses')+'<button class="b p" id="add">+ Add course</button></div><p class="help">Each course shows under its category as a tab on the home page.</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${E(p.category)} · ${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts"><button class="b" data-l="${p.id}">🎬 Lessons</button><button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No courses</b>Add your first course.</div>')+'</div>');
  $('#add').onclick=()=>prodForm();
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>prodForm(d.find(x=>x.id===b.dataset.e)));
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lessonsSheet(d.find(x=>x.id===b.dataset.l)));
@@ -178,11 +180,12 @@ async function lessonsSheet(p){
   }catch(err){st.textContent='✗ Upload failed — '+errMsg(err);st.style.color='var(--red)';btn.disabled=false;btn.textContent=old}};
 }
 async function prodForm(p){
- p=p||{title:'',category:'Courses',label:'',description:'',points:[],image_url:'',original_price:'',price:'',popularity:0,is_new:false,is_active:true,sort_order:0};
+ p=p||{title:'',category:COURSE_CATS[0],label:'',description:'',points:[],image_url:'',original_price:'',price:'',popularity:0,is_new:false,is_active:true,sort_order:0};
  let file='';if(p.id){const r=await sb.from('product_files').select('url').eq('product_id',p.id).maybeSingle();file=(r.data&&r.data.url)||''}
  openSheet(`<h3>${p.id?'Edit course':'New course'}<button class="x" id="xx">×</button></h3><form id="pf">
  <div class="prev" id="pv" style="background-image:url('${E(p.image_url)}')"></div>
  <div class="form2"><div class="fld full"><label>Title *</label><input name="title" required value="${E(p.title)}"></div>
+ <div class="fld full"><label>Category (which tab it shows under on the home page) *</label><select name="category">${COURSE_CATS.map(c=>`<option value="${E(c)}" ${p.category===c?'selected':''}>${E(c)}</option>`).join('')}</select></div>
  <div class="fld"><label>Badge label</label><input name="label" value="${E(p.label)}" placeholder="e.g. 100+ Premium"></div>
  <div class="fld"><label>Price ₹ *</label><input name="price" type="number" min="0" required value="${p.price}"></div>
  <div class="fld"><label>Original price ₹ (strike-through)</label><input name="original_price" type="number" min="0" value="${p.original_price}"></div>
@@ -207,7 +210,7 @@ async function prodForm(p){
   ok('Image uploaded')}catch(err){if($('#imgst')){$('#imgst').style.color='var(--red)';$('#imgst').textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
   finally{if(sb2){sb2.disabled=false;sb2.textContent=old}}};
  f.onsubmit=async e=>{e.preventDefault();const v=f,price=+v.price.value;
-  const row={title:v.title.value.trim(),category:'Courses',label:v.label.value.trim(),description:v.description.value.trim(),points:v.points.value.split('\n').map(x=>x.trim()).filter(Boolean),image_url:v.image_url.value.trim(),price,original_price:+v.original_price.value||price,popularity:+v.popularity.value||0,sort_order:+v.sort_order.value||0,is_new:v.is_new.checked,is_active:v.is_active.checked};
+  const row={title:v.title.value.trim(),category:COURSE_CATS.includes(v.category.value)?v.category.value:COURSE_CATS[0],label:v.label.value.trim(),description:v.description.value.trim(),points:v.points.value.split('\n').map(x=>x.trim()).filter(Boolean),image_url:v.image_url.value.trim(),price,original_price:+v.original_price.value||price,popularity:+v.popularity.value||0,sort_order:+v.sort_order.value||0,is_new:v.is_new.checked,is_active:v.is_active.checked};
   try{const r=p.id?await q(sb.from('products').update(row).eq('id',p.id).select().single()):await q(sb.from('products').insert(row).select().single());
    const url=v.file.value.trim();if(url)await q(sb.from('product_files').upsert({product_id:r.id,url}));else if(p.id)await q(sb.from('product_files').delete().eq('product_id',r.id));
    ok();closeSheet();products()}catch(err){TW.toast(errMsg(err))}};
@@ -323,16 +326,18 @@ async function banners(){
 /* ===================== VIDEOS (home-page player — 1 to many YouTube videos) ===================== */
 async function videos(){
  const d=await q(sb.from('videos').select('*').order('sort_order').order('created_at'));
- view(T('Videos')+'<button class="b p" id="add">+ Add video</button></div><p class="help">Shown on the home page. With <b>1 video</b> it plays directly; with <b>more than 1</b> visitors get a picker strip to switch between them. Order = sort number (small first).</p><div class="rows">'+(d.map(v=>{const id=TW.ytId(v.url);return `<div class="row ${v.is_active?'':'off'}" style="grid-template-columns:128px 1fr auto"><div class="th" style="width:128px;height:72px">${id?`<img src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="">`:'<span>⚠️</span>'}</div><div><h4>${E(v.title||'Untitled video')}</h4><small>${id?'✓ Valid YouTube link':'⚠️ Could not read a video ID from this link'} · #${v.sort_order}${v.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${v.id}">Edit</button><button class="b d" data-d="${v.id}">Delete</button></div></div>`}).join('')||'<div class="empty"><b>No videos yet</b>Add your first YouTube video.</div>')+'</div>');
+ let n=0;
+ view(T('Videos')+'<button class="b p" id="add">+ Add video</button></div><p class="help">The <b>Master video</b> always plays fixed, right under the header. Every other video rotates on its own in a "More Videos" player below it — visitors can also click to jump to any of them. Order = sort number (small first).</p><div class="rows">'+(d.map(v=>{const id=TW.ytId(v.url);const label=v.is_master?'⭐ Master Video':'Video '+(++n);return `<div class="row ${v.is_active?'':'off'}" style="grid-template-columns:128px 1fr auto"><div class="th" style="width:128px;height:72px">${id?`<img src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="">`:'<span>⚠️</span>'}</div><div><h4>${label}</h4><small>${E(v.title||'')}${v.title?' · ':''}${id?'✓ Valid link':'⚠️ Could not read a video ID'} · #${v.sort_order}${v.is_active?'':' · hidden'}</small></div><div class="acts">${v.is_master?'':`<button class="b" data-m="${v.id}">Set as Master</button>`}<button class="b" data-e="${v.id}">Edit</button><button class="b d" data-d="${v.id}">Delete</button></div></div>`}).join('')||'<div class="empty"><b>No videos yet</b>Add your first YouTube video.</div>')+'</div>');
  $('#add').onclick=()=>videoForm();
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>videoForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{try{await q(sb.from('videos').update({is_master:false}).neq('id',b.dataset.m));await q(sb.from('videos').update({is_master:true}).eq('id',b.dataset.m));localStorage.removeItem('tw_videos');ok('Master video updated');videos()}catch(e){TW.toast(errMsg(e))}});
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this video?'))return;try{await q(sb.from('videos').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_videos');ok('Deleted');videos()}catch(e){TW.toast(errMsg(e))}});
 }
 function videoForm(v){
  v=v||{url:'',title:'',sort_order:0,is_active:true};
  openSheet(`<h3>${v.id?'Edit video':'New video'}<button class="x" id="xx">×</button></h3><form id="vf">
  <div class="fld"><label>YouTube link *</label><input name="url" required value="${E(v.url)}" placeholder="https://youtube.com/watch?v=… or youtu.be/…"><small class="uhint" id="vst"></small></div>
- <div class="form2"><div class="fld"><label>Title (optional, for your own reference)</label><input name="title" value="${E(v.title)}"></div><div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${v.sort_order}"></div></div>
+ <div class="form2"><div class="fld"><label>Admin note (optional, not shown to visitors)</label><input name="title" value="${E(v.title)}"></div><div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${v.sort_order}"></div></div>
  <div class="sw"><label><input type="checkbox" name="is_active" ${v.is_active?'checked':''}> Visible</label></div>
  <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
  $('#xx').onclick=$('#cx').onclick=closeSheet;

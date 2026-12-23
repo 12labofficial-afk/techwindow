@@ -1,6 +1,6 @@
 /* Fallback demo data — used only when Supabase is not configured / unreachable. */
 window.TW_SEED={
- "videos": [{"id":"v0","url":"https://youtu.be/6trwE-6_ijw","title":""}],
+ "videos": [{"id":"v0","url":"https://youtu.be/6trwE-6_ijw","title":"","master":true}],
  "products": [
   {
    "id": "p0",

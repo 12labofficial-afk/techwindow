@@ -76,7 +76,7 @@ TW.banners=()=>load('banners',async()=>{
 /* ---------- homepage YouTube videos (Admin → Videos: 1 to many, shown as a player + picker strip) ---------- */
 TW.videos=()=>load('videos',async()=>{
  const {data,error}=await sb.from('videos').select('*').eq('is_active',true).order('sort_order').order('created_at');
- if(error)throw error;return data.map(r=>({id:r.id,url:r.url,title:r.title||''})).filter(v=>TW.ytId(v.url))},[]);
+ if(error)throw error;return data.map(r=>({id:r.id,url:r.url,title:r.title||'',master:!!r.is_master})).filter(v=>TW.ytId(v.url))},[]);
 TW.settings=()=>load('settings',async()=>{
  const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
