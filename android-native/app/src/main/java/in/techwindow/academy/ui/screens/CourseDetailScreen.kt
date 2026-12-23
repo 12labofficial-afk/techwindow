@@ -1,7 +1,5 @@
 package `in`.techwindow.academy.ui.screens
 
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,15 +8,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import `in`.techwindow.academy.auth.AuthManager
+import `in`.techwindow.academy.checkout.EnrollDialog
 import `in`.techwindow.academy.data.Course
 import `in`.techwindow.academy.ui.theme.*
 
@@ -27,6 +31,13 @@ import `in`.techwindow.academy.ui.theme.*
 fun CourseDetailScreen(course: Course, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val palette = LocalTwPalette.current
+    val user by AuthManager.user.collectAsState()
+    var showEnroll by remember { mutableStateOf(false) }
+
+    if (showEnroll) {
+        EnrollDialog(course = course, onClose = { showEnroll = false })
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -42,13 +53,12 @@ fun CourseDetailScreen(course: Course, onBack: () -> Unit) {
             Surface(shadowElevation = 12.dp, color = palette.card) {
                 Button(
                     onClick = {
-                        CustomTabsIntent.Builder().build()
-                            .launchUrl(ctx, Uri.parse("https://academy.techwindow.in/#courses"))
+                        if (user == null) AuthManager.startSignIn(ctx) else showEnroll = true
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TwBlue),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp)
-                ) { Text("Enroll Now ›", fontWeight = FontWeight.ExtraBold) }
+                ) { Text(if (user == null) "Sign in to Enroll ›" else "Enroll Now ›", fontWeight = FontWeight.ExtraBold) }
             }
         }
     ) { pad ->

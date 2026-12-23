@@ -72,6 +72,23 @@ data class OrderRow(
     val payments: List<PaymentRow> = emptyList(),
 )
 
+@Serializable
+data class RzpCreateResponse(
+    @SerialName("key_id") val keyId: String = "",
+    @SerialName("rz_order_id") val rzOrderId: String = "",
+    val amount: Long = 0,
+    val currency: String = "INR",
+    val email: String = "",
+    val name: String = "",
+    val error: String? = null,
+)
+
+@Serializable
+data class RzpVerifyResponse(
+    val status: String? = null,
+    val error: String? = null,
+)
+
 const val SUPABASE_URL = "https://nynjkqkxvoqieobmndyi.supabase.co"
 const val SUPABASE_ANON_KEY = "sb_publishable_1XtdYsv37aJz18WaGLq0fg_RMr4Z-M9"
 // Supabase's Auth (GoTrue) endpoints — /auth/v1/user, /auth/v1/token — validate the

@@ -186,6 +186,7 @@ private fun TwAppRoot() {
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
+                            selectedCourse = null
                             nav.navigate(dest.route) {
                                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true
