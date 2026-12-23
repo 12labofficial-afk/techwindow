@@ -88,7 +88,13 @@ const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['banners'
 let tab=location.hash.slice(1)||'dash',cache={};
 const root=$('#root');
 const errMsg=e=>{const m=(e&&e.message)||String(e);
- if(/row-level security|row level security/i.test(m))return 'Your login session looks stale on this link. Log out and log back in (or open the real site: '+location.origin.replace('/admin','')+') and try again.';
+ if(/row-level security|row level security/i.test(m)){
+  // A real admin hitting RLS means their token is genuinely dead (not just old) — refreshSession()
+  // alone can't fix that. Sign out right away so the next action is a single "Continue with Google"
+  // click instead of the user having to hunt for Logout themselves.
+  if(!sessionStorage.tw_stale_kicked){sessionStorage.tw_stale_kicked='1';TW.signOut().then(()=>location.reload())}
+  return 'Your login session expired. Signing you out — please log back in with Google and try again.';
+ }
  return m};
 async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
 /* Before any storage upload: force a real token refresh (not just the cached getSession()) so an
@@ -104,6 +110,7 @@ async function start(){
  await TW.ready;
  if(!TW.user)return gate('Admin login','Sign in with the Google account that has admin access.','<button class="gbtn" id="gBtn">Continue with Google</button>');
  if(!TW.isAdmin())return gate('Access denied',`${E(TW.user.email)} is not an admin. Run the “make yourself admin” SQL line in Supabase for this email.`,'<button class="b" id="gOut">Logout</button> <a class="b" href="../index.html" style="display:inline-flex;align-items:center">Back to site</a>');
+ sessionStorage.removeItem('tw_stale_kicked');   // this session is good — allow a future stale-token self-heal again
  shell();go(tab);chatLive();ensurePush();
 }
 function shell(){
