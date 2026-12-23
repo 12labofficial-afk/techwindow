@@ -22,6 +22,15 @@
 .mv-wrap{max-width:720px}
 .mv-wrap .vid{border-radius:22px;overflow:hidden;border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line);background:#000;aspect-ratio:16/9}
 .mv-wrap iframe{width:100%;height:100%;border:0}
+.banners{max-width:1440px;margin:26px auto 0;padding:0 20px}
+.bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:#eef2f9}
+.bnr-item{position:absolute;inset:0;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.bnr-item.on{opacity:1;pointer-events:auto}
+.bnr-item img,.bnr-item a{display:block;width:100%;height:100%}
+.bnr-item img{object-fit:cover}
+.bnr-dots{display:flex;gap:7px;justify-content:center;margin-top:12px}
+.bnr-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#c7d2e6;cursor:pointer;transition:.15s}
+.bnr-dots button.on{background:var(--blue);width:22px;border-radius:5px}
 .bigtitle{font-size:clamp(28px,4.4vw,46px);font-weight:900;letter-spacing:-.03em;line-height:1.05;color:var(--blue)}.bigtitle em{font-style:normal;color:var(--red)}
 .lead{color:var(--muted);font-weight:600}
 .cta2{margin:60px auto 0;max-width:1400px;padding:40px 24px;text-align:center;border-radius:28px;background:var(--card);border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
@@ -84,6 +93,10 @@
   <div class="vid"><iframe id="mvFrame" title="More videos" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
   <div class="vidpick" id="mvPick"></div>
  </div>
+</section>
+<section class="banners" id="bnrBox" hidden aria-label="Announcements">
+ <div class="bnr-wrap" id="bnrWrap"></div>
+ <div class="bnr-dots" id="bnrDots"></div>
 </section>
 <section class="sem" id="semBox" hidden aria-label="Seminar">
  <div class="semCard"><div class="semImg" id="semImg"></div>
@@ -166,6 +179,25 @@ function renderVideos(list){
  mvPick.innerHTML=rest.map((v,i)=>`<button type="button" data-i="${i}" aria-label="${E(v.title||'Video '+(i+1))}"><img src="https://img.youtube.com/vi/${TW.ytId(v.url)}/mqdefault.jpg" alt=""></button>`).join('');
  mvPick.querySelectorAll('button').forEach(b=>b.onclick=()=>{play(+b.dataset.i);resetTimer()});
  play(MVID);
+ resetTimer();
+}
+let BIDX=0,bnrTimer=null;
+function renderBanners(list){
+ const box=$('#bnrBox'),wrap=$('#bnrWrap'),dots=$('#bnrDots');if(!box)return;
+ list=(list||[]).filter(b=>b.img);
+ clearInterval(bnrTimer);bnrTimer=null;
+ if(!list.length){box.hidden=true;return}
+ box.hidden=false;
+ if(BIDX>=list.length)BIDX=0;
+ const show=i=>{BIDX=i;
+  wrap.querySelectorAll('.bnr-item').forEach((el,j)=>el.classList.toggle('on',j===i));
+  dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
+ const resetTimer=()=>{clearInterval(bnrTimer);if(list.length>1)bnrTimer=setInterval(()=>show((BIDX+1)%list.length),5000)};
+ wrap.innerHTML=list.map((b,i)=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}" onerror="this.closest('.bnr-item').style.display='none'">`;
+  return `<div class="bnr-item${i===0?' on':''}">${b.link?`<a href="${E(b.link)}" target="_blank" rel="noopener">${img}</a>`:img}</div>`}).join('');
+ dots.innerHTML=list.length>1?list.map((b,i)=>`<button type="button" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join(''):'';
+ dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{show(+b.dataset.i);resetTimer()});
+ show(BIDX);
  resetTimer();
 }
 function renderSettings(S){
@@ -345,18 +377,19 @@ async function semBuy(){
 TW.onChange(()=>SEM&&semRefreshBtn());
 
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='',lastM='',lastV='';
-function paint(S,pr,T,SM,V){
+let lastS='',lastP='',lastT='',lastM='',lastV='',lastB='';
+function paint(S,pr,T,SM,V,B){
  if(sig(S)!==lastS){lastS=sig(S);SETTINGS=S;renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
  if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
  if(sig(SM)!==lastM){lastM=sig(SM);renderSeminar(SM)}
  if(sig(V)!==lastV){lastV=sig(V);renderVideos(V)}
+ if(sig(B)!==lastB){lastB=sig(B);renderBanners(B)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos(),TW.cache.banners());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T,SM,V]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos()]);
- paint(S,pr,T,SM,V);                                                  // then fresh data from the database
+ const [S,pr,T,SM,V,B]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos(),TW.banners()]);
+ paint(S,pr,T,SM,V,B);                                                // then fresh data from the database
  await TW.ready;await refreshOwned();
 })();
 </script></body></html>
