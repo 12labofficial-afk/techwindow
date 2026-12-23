@@ -3,7 +3,7 @@
 <meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=11"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=12"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
@@ -61,7 +61,7 @@
   <h1 class="bigtitle" id="hTitle">Create <em>2D Animation</em> faster with premium assets</h1>
   <p class="lead" id="hText">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
   <div class="buy"><a class="btn-y" href="#courses">Start Learning ›</a></div></div>
- <div class="vid"><iframe id="heroVid" title="Tech Window" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+ <div class="vid"><iframe id="heroVid" title="Tech Window" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
 </section>
 <section class="sem" id="semBox" hidden aria-label="Seminar">
  <div class="semCard"><div class="semImg" id="semImg"></div>
@@ -71,9 +71,9 @@
 </section>
 <section class="stats" id="statsBox" aria-label="Channel stats"><div class="sh"><span class="slive"><i></i>LIVE</span><h2>Trusted by animators across India</h2></div>
  <div class="sg">
-  <div class="sc"><div class="si">▶</div><div class="sn" data-k="stats_subs" data-div="1000" data-suf="K" data-dec="1" data-to="123000">0</div><small>YouTube Subscribers</small></div>
-  <div class="sc"><div class="si">↗</div><div class="sn" data-k="stats_shares" data-div="1000" data-suf="K" data-dec="1" data-to="5000">0</div><small>Instagram Followers</small></div>
-  <div class="sc"><div class="si">👁</div><div class="sn" data-k="stats_views" data-div="1000" data-suf="K" data-dec="1" data-to="8000">0</div><small>Facebook Page Followers</small></div>
+  <a class="sc" data-soc="youtube" href="https://www.youtube.com/" target="_blank" rel="noopener"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg></div><div class="sn" data-k="stats_subs" data-div="1000" data-suf="K" data-dec="1" data-to="123000">0</div><small>YouTube Subscribers</small></a>
+  <a class="sc" data-soc="instagram" href="https://instagram.com/" target="_blank" rel="noopener"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg></div><div class="sn" data-k="stats_shares" data-div="1000" data-suf="K" data-dec="1" data-to="5000">0</div><small>Instagram Followers</small></a>
+  <a class="sc" data-soc="facebook" href="https://facebook.com/" target="_blank" rel="noopener"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4.5h-3A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.7l.5-3.5H13V9a1 1 0 0 1 1-1z" fill="currentColor"/></svg></div><div class="sn" data-k="stats_views" data-div="1000" data-suf="K" data-dec="1" data-to="8000">0</div><small>Facebook Page Followers</small></a>
  </div></section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <div class="wrap">
@@ -88,12 +88,12 @@
 <aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
 <nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><button id="navOrders2"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=11"></script><script src="seed.js?v=11"></script><script src="tw.js?v=11"></script><script src="chat.js?v=11"></script><script src="pwa.js?v=11"></script>
+<script src="config.js?v=12"></script><script src="seed.js?v=12"></script><script src="tw.js?v=12"></script><script src="chat.js?v=12"></script><script src="pwa.js?v=12"></script>
 <script>
 const E=s=>TW.esc(s);
 const f=n=>TW.money(n);
 const off=p=>p.orig>p.price?Math.round((1-p.price/p.orig)*100):0;
-const imgTag=p=>`<div class="bn-img"><span>🎓</span>${p.img?`<img src="${E(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const imgTag=p=>`<div class="bn-img"><span>🎓</span>${p.img?`<img src="${E(p.img)}" alt="" onerror="this.remove()">`:''}</div>`;
 function banner(p,btn){
  const o=off(p);
  return `<article class="bn" data-id="${E(p.id)}" tabindex="0" role="link">${o>=30?`<div class="ribbon">-${o}%<br>OFF</div>`:''}${imgTag(p)}
@@ -150,6 +150,11 @@ function statInit(S){
  box.querySelectorAll('.sn').forEach(el=>{const v=parseStatNum(S[el.dataset.k]);if(v>=0)el.dataset.to=v});
  if(ST.done){box.querySelectorAll('.sn').forEach(el=>el.textContent=statFmt(el,+el.dataset.to,true))}
  else if(!ST.io){if('IntersectionObserver' in window){ST.io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){ST.io.disconnect();statRun()}},{threshold:.35});ST.io.observe(box)}else statRun()}
+ // Each stat card links to the matching platform's link from Admin → Settings → Join our community
+ // (YouTube falls back to the dedicated subscriber-counter handle/channel ID if the community link isn't set).
+ const ytUrl=TW.socialUrl('youtube',S.social_youtube)||(S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):S.yt_channel_id?'https://www.youtube.com/channel/'+S.yt_channel_id:'');
+ const socUrl={youtube:ytUrl,instagram:TW.socialUrl('instagram',S.social_instagram),facebook:TW.socialUrl('facebook',S.social_facebook)};
+ box.querySelectorAll('.sc[data-soc]').forEach(a=>{const u=socUrl[a.dataset.soc];if(u)a.href=u});
 }
 /* live YouTube subscriber count (key + channel come from Admin → Settings) */
 function subs(S){

@@ -14,6 +14,7 @@
    // or comes back to the foreground, instead of waiting for that throttle.
    reg.update().catch(()=>{});
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+   addEventListener('focus',()=>reg.update().catch(()=>{}));
   }).catch(()=>{}));
   // sw.js already self.skipWaiting()s + clients.claim()s on every update, so a new version takes
   // over immediately — reload once so the page's own HTML/CSS/JS (not just the SW) is the fresh one
