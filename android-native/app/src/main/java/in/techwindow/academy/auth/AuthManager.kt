@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import `in`.techwindow.academy.data.SUPABASE_ANON_KEY
+import `in`.techwindow.academy.data.SUPABASE_AUTH_ANON_KEY
 import `in`.techwindow.academy.data.SUPABASE_URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,9 @@ object AuthManager {
     val user: StateFlow<AuthUser?> = _user
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+    fun clearError() { _error.value = null }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -56,7 +60,7 @@ object AuthManager {
     }
 
     fun startSignIn(context: Context) {
-        val authorizeUrl = "$SUPABASE_URL/auth/v1/authorize?provider=google&redirect_to=$REDIRECT_URI"
+        val authorizeUrl = "$SUPABASE_URL/auth/v1/authorize?provider=google&redirect_to=${Uri.encode(REDIRECT_URI)}"
         val intent = CustomTabsIntent.Builder().build()
         intent.launchUrl(context, Uri.parse(authorizeUrl))
     }
@@ -65,13 +69,25 @@ object AuthManager {
     fun handleRedirect(context: Context, intent: Intent) {
         val uri = intent.data ?: return
         if (uri.scheme != "in.techwindow.academy" || uri.host != "login-callback") return
-        // Supabase returns the tokens after a "#", which Uri treats as the fragment.
-        val fragment = uri.fragment ?: uri.getQueryParameter("error_description")?.let { "error=$it" } ?: return
-        val params = fragment.split("&").associate { pair ->
+        // Supabase returns the tokens after a "#", which Uri treats as the fragment. Some
+        // Android OEM browsers normalize the "#" into a literal query separator instead,
+        // so fall back to the raw query string if there is no fragment.
+        val raw = uri.fragment ?: uri.encodedQuery
+        if (raw.isNullOrBlank()) {
+            _error.value = "Sign-in did not return any data. Please try again."
+            return
+        }
+        val params = raw.split("&").associate { pair ->
             val idx = pair.indexOf('=')
             if (idx < 0) pair to "" else Uri.decode(pair.substring(0, idx)) to Uri.decode(pair.substring(idx + 1))
         }
-        val accessToken = params["access_token"] ?: return
+        params["error_description"]?.let { _error.value = it; return }
+        params["error"]?.let { _error.value = it; return }
+        val accessToken = params["access_token"]
+        if (accessToken == null) {
+            _error.value = "Sign-in failed: no access token returned."
+            return
+        }
         val refreshToken = params["refresh_token"] ?: ""
         prefs(context).edit()
             .putString("access_token", accessToken)
@@ -101,12 +117,15 @@ object AuthManager {
             try {
                 val req = Request.Builder()
                     .url("$SUPABASE_URL/auth/v1/user")
-                    .header("apikey", SUPABASE_ANON_KEY)
+                    .header("apikey", SUPABASE_AUTH_ANON_KEY)
                     .header("Authorization", "Bearer $accessToken")
                     .build()
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) {
-                        tryRefreshToken(context)
+                        val code = resp.code
+                        resp.close()
+                        if (code == 401) tryRefreshToken(context)
+                        else _error.value = "Could not load your account (HTTP $code). Please try again."
                         return@use
                     }
                     val body = resp.body?.string() ?: return@use
@@ -121,7 +140,7 @@ object AuthManager {
                     fetchProfileAndSet(accessToken, id, email, fullName, avatar)
                 }
             } catch (e: Exception) {
-                // keep whatever we had; a flaky network shouldn't sign the user out
+                _error.value = "Network error while signing in: ${e.message}"
             } finally {
                 _loading.value = false
             }
@@ -158,13 +177,14 @@ object AuthManager {
         val refreshToken = prefs(context).getString("refresh_token", null)
         if (refreshToken.isNullOrBlank()) {
             signOut(context)
+            _error.value = "Your session expired. Please sign in again."
             return
         }
         try {
             val bodyJson = """{"refresh_token":"$refreshToken"}"""
             val req = Request.Builder()
                 .url("$SUPABASE_URL/auth/v1/token?grant_type=refresh_token")
-                .header("apikey", SUPABASE_ANON_KEY)
+                .header("apikey", SUPABASE_AUTH_ANON_KEY)
                 .post(bodyJson.toRequestBody("application/json".toMediaType()))
                 .build()
             client.newCall(req).execute().use { resp ->
@@ -183,6 +203,7 @@ object AuthManager {
                     }
                 }
                 signOut(context)
+                _error.value = "Your session expired. Please sign in again."
             }
         } catch (e: Exception) {
             // leave the stored (possibly stale) session alone; next launch retries

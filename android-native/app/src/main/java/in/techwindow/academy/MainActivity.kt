@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -28,9 +29,10 @@ import `in`.techwindow.academy.ui.screens.AccountScreen
 import `in`.techwindow.academy.ui.screens.CourseDetailScreen
 import `in`.techwindow.academy.ui.screens.CoursesScreen
 import `in`.techwindow.academy.ui.screens.HomeScreen
+import `in`.techwindow.academy.ui.screens.SettingsScreen
+import `in`.techwindow.academy.ui.theme.LocalTwPalette
 import `in`.techwindow.academy.ui.theme.TechWindowTheme
 import `in`.techwindow.academy.ui.theme.TwBlue
-import `in`.techwindow.academy.ui.theme.TwBg
 import `in`.techwindow.academy.ui.theme.TwMuted
 import `in`.techwindow.academy.update.UpdateCheckResult
 import `in`.techwindow.academy.update.UpdateChecker
@@ -40,6 +42,7 @@ import kotlinx.coroutines.launch
 private sealed class Dest(val route: String, val label: String) {
     data object Home : Dest("home", "Home")
     data object Courses : Dest("courses", "Courses")
+    data object Settings : Dest("settings", "Settings")
     data object Account : Dest("account", "Account")
 }
 
@@ -48,6 +51,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AuthManager.init(applicationContext)
+        `in`.techwindow.academy.ui.theme.ThemeManager.init(applicationContext)
         intent?.let { AuthManager.handleRedirect(applicationContext, it) }
         setContent {
             TechWindowTheme {
@@ -164,16 +168,18 @@ private fun TwAppRoot() {
     val vm: HomeViewModel = viewModel()
     val nav = rememberNavController()
     var selectedCourse by remember { mutableStateOf<Course?>(null) }
+    val palette = LocalTwPalette.current
 
     Scaffold(
-        containerColor = TwBg,
+        containerColor = palette.bg,
         bottomBar = {
             val backStack by nav.currentBackStackEntryAsState()
             val current = backStack?.destination
-            NavigationBar(containerColor = androidx.compose.ui.graphics.Color.White) {
+            NavigationBar(containerColor = palette.card) {
                 listOf(
                     Triple(Dest.Home, Icons.Filled.Home, Dest.Home.label),
                     Triple(Dest.Courses, Icons.Filled.MenuBook, Dest.Courses.label),
+                    Triple(Dest.Settings, Icons.Filled.Settings, Dest.Settings.label),
                     Triple(Dest.Account, Icons.Filled.Person, Dest.Account.label),
                 ).forEach { (dest, icon, label) ->
                     val selected = current?.hierarchy?.any { it.route == dest.route } == true
@@ -203,8 +209,20 @@ private fun TwAppRoot() {
                 CourseDetailScreen(course = selectedCourse!!, onBack = { selectedCourse = null })
             } else {
                 NavHost(nav, startDestination = Dest.Home.route) {
-                    composable(Dest.Home.route) { HomeScreen(vm, onOpenCourse = { selectedCourse = it }) }
+                    composable(Dest.Home.route) {
+                        HomeScreen(
+                            vm, onOpenCourse = { selectedCourse = it },
+                            onBrowseCourses = {
+                                nav.navigate(Dest.Courses.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
                     composable(Dest.Courses.route) { CoursesScreen(vm, onOpenCourse = { selectedCourse = it }) }
+                    composable(Dest.Settings.route) { SettingsScreen() }
                     composable(Dest.Account.route) { AccountScreen() }
                 }
             }

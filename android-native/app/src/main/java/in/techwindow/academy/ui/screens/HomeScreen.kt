@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -38,8 +40,9 @@ import androidx.browser.customtabs.CustomTabsIntent
 import android.net.Uri
 
 @Composable
-fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit) {
+fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit, onBrowseCourses: () -> Unit = {}) {
     val ctx = LocalContext.current
+    val palette = LocalTwPalette.current
     Column(
         Modifier
             .fillMaxSize()
@@ -47,7 +50,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit) {
     ) {
         HomeTopBar(vm)
         Spacer(Modifier.height(4.dp))
-        HeroCard(vm)
+        HeroCard(vm, onStartLearning = onBrowseCourses)
         if (vm.banners.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             BannerCarousel(vm.banners) { b ->
@@ -64,7 +67,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenCourse: (Course) -> Unit) {
         )
         Text(
             "Academic Programs",
-            color = TwInk,
+            color = palette.ink,
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp)
         )
@@ -95,6 +98,7 @@ private fun Modifier.verticalScrollWorkaround(): Modifier {
 
 @Composable
 private fun HomeTopBar(vm: HomeViewModel) {
+    val palette = LocalTwPalette.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -111,30 +115,35 @@ private fun HomeTopBar(vm: HomeViewModel) {
             Text("TW", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
         }
         Spacer(Modifier.width(10.dp))
-        Column {
-            Text("Tech Window", color = TwInk, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-            Surface(color = TwInk, shape = RoundedCornerShape(topStart = 3.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 8.dp)) {
-                Text("Academy", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(
+                "Tech Window", color = palette.ink, fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Surface(color = palette.ink, shape = RoundedCornerShape(topStart = 3.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 8.dp)) {
+                Text("Academy", color = palette.card, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
             }
         }
     }
 }
 
 @Composable
-private fun HeroCard(vm: HomeViewModel) {
+private fun HeroCard(vm: HomeViewModel, onStartLearning: () -> Unit) {
     val s = vm.settings
+    val palette = LocalTwPalette.current
     Column(
         Modifier
             .padding(horizontal = 18.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEEF3FF))))
+            .background(Brush.verticalGradient(listOf(palette.card, palette.bg)))
             .padding(22.dp)
     ) {
         Surface(color = TwYellow, shape = RoundedCornerShape(8.dp)) {
             Text(
                 s["hero_badge"]?.takeIf { it.isNotBlank() } ?: "The Animation Academy",
-                color = TwInk, fontWeight = FontWeight.ExtraBold,
+                color = LightTwPalette.ink, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelMedium
             )
@@ -149,12 +158,12 @@ private fun HeroCard(vm: HomeViewModel) {
         Text(
             s["hero_text"]?.takeIf { it.isNotBlank() }
                 ?: "Animation, YouTube Mastery, Website Designing, Sewing & More",
-            color = TwMuted, style = MaterialTheme.typography.bodyLarge
+            color = palette.muted, style = MaterialTheme.typography.bodyLarge
         )
         Spacer(Modifier.height(14.dp))
         Button(
-            onClick = {},
-            colors = ButtonDefaults.buttonColors(containerColor = TwYellow, contentColor = TwInk),
+            onClick = onStartLearning,
+            colors = ButtonDefaults.buttonColors(containerColor = TwYellow, contentColor = LightTwPalette.ink),
             shape = RoundedCornerShape(14.dp),
         ) { Text("Start Learning ›", fontWeight = FontWeight.ExtraBold) }
     }
@@ -212,6 +221,7 @@ private fun BannerCarousel(banners: List<Banner>, onClick: (Banner) -> Unit) {
 
 @Composable
 private fun CategoryTabs(vm: HomeViewModel) {
+    val palette = LocalTwPalette.current
     LazyRow(
         contentPadding = PaddingValues(horizontal = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -219,8 +229,8 @@ private fun CategoryTabs(vm: HomeViewModel) {
         items(COURSE_CATS) { cat ->
             val selected = cat == vm.activeCategory
             Surface(
-                color = if (selected) TwBlue else Color.White,
-                contentColor = if (selected) Color.White else TwMuted,
+                color = if (selected) TwBlue else palette.card,
+                contentColor = if (selected) Color.White else palette.muted,
                 shape = RoundedCornerShape(50),
                 tonalElevation = if (selected) 0.dp else 1.dp,
                 modifier = Modifier.clickableNoRipple { vm.activeCategory = cat }
@@ -238,9 +248,10 @@ private fun CategoryTabs(vm: HomeViewModel) {
 
 @Composable
 fun CourseCard(c: Course, onClick: () -> Unit) {
+    val palette = LocalTwPalette.current
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = palette.card,
         tonalElevation = 2.dp,
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth().clickableNoRipple(onClick)
@@ -250,7 +261,7 @@ fun CourseCard(c: Course, onClick: () -> Unit) {
                 Modifier
                     .size(84.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFEEF2F9)),
+                    .background(palette.bg),
                 contentAlignment = Alignment.Center
             ) {
                 if (!c.imageUrl.isNullOrBlank()) {
@@ -259,20 +270,35 @@ fun CourseCard(c: Course, onClick: () -> Unit) {
                     Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = TwBlue)
                 }
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(c.title, fontWeight = FontWeight.Bold, color = TwInk, maxLines = 2, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    c.title, fontWeight = FontWeight.Bold, color = palette.ink,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("₹${c.price.toInt()}", color = TwBlue, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "₹${c.price.toInt()}", color = TwBlue, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, style = MaterialTheme.typography.titleMedium
+                    )
                     if (c.originalPrice > c.price) {
                         Spacer(Modifier.width(8.dp))
-                        Text("₹${c.originalPrice.toInt()}", color = TwMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "₹${c.originalPrice.toInt()}", color = palette.muted, maxLines = 1,
+                            textDecoration = TextDecoration.LineThrough,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
+            Spacer(Modifier.width(8.dp))
             Surface(color = TwBlue, shape = RoundedCornerShape(12.dp)) {
-                Text("View ›", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                Text(
+                    "View ›", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                )
             }
         }
     }
@@ -280,13 +306,14 @@ fun CourseCard(c: Course, onClick: () -> Unit) {
 
 @Composable
 fun EmptyNote(title: String, body: String) {
+    val palette = LocalTwPalette.current
     Column(
         Modifier.fillMaxWidth().padding(40.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(title, fontWeight = FontWeight.Bold, color = TwInk)
+        Text(title, fontWeight = FontWeight.Bold, color = palette.ink)
         Spacer(Modifier.height(4.dp))
-        Text(body, color = TwMuted, style = MaterialTheme.typography.bodySmall)
+        Text(body, color = palette.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

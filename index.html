@@ -293,11 +293,19 @@ async function payNow(id){
 async function showOrder(id){
  try{const o=(await TW.myOrders()).find(x=>x.id===id);if(!o)return;if(o.status==='paid')BUY.files=await TW.downloads();closeAll();setTimeout(()=>payView(o),60)}catch(e){}
 }
+/* one-line payment-method/date/txn summary for a paid order — same data the native app shows */
+function payLine(o){
+ const p=(o.payments||[]).find(x=>x.status==='captured'||x.status==='paid')||(o.payments||[])[0];
+ if(!p)return'';
+ const when=p.paid_at?new Date(p.paid_at).toLocaleString():'';
+ return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--grn);font-weight:800;font-size:13.5px">Paid via ${E((p.provider||'Razorpay').replace(/^\w/,c=>c.toUpperCase()))}${when?' · '+E(when):''}</div>`
+  +(p.razorpay_payment_id?`<small style="color:var(--muted);word-break:break-all">Txn ID: ${E(p.razorpay_payment_id)}</small>`:'')}
 function payView(o){
  const paid=o.status==='paid';
  const items=(o.order_items||[]).map(i=>{const u=paid&&BUY.files[i.product_id];return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span>${E(i.title)}</span>${u?`<a class="btn-y" style="height:36px;font-size:13px;flex:none" target="_blank" rel="noopener" href="${E(u)}">Download ›</a>`:`<b>${f(i.price)}</b>`}</div>`}).join('');
  $('#oBody').innerHTML=`<div style="text-align:center"><div class="stt ${o.status}">${paid?'paid ✓':o.status}</div><h3 style="font-size:26px;margin:8px 0;color:var(--blue)">${f(o.total)}</h3><small style="color:var(--muted)">Order #${E(o.id.slice(0,8).toUpperCase())}</small></div>
  <div class="ci" style="display:block">${items}</div>
+ ${paid?payLine(o):''}
  ${paid?`<p style="margin:14px 0;color:var(--grn);font-weight:800;text-align:center">Payment confirmed ✓ — your course is unlocked. Open it in the <b>TW Courses</b> app, or see <b>My Orders</b> anytime.</p>`:''}
  ${o.status==='pending'?(TW.rzpOn(SETTINGS)?`<button class="btn-y" id="rzpBtn" data-rzp="${E(o.id)}" style="width:100%;justify-content:center;margin:14px 0 6px">Pay ${f(o.total)} securely ›</button><small style="display:block;text-align:center;color:var(--muted)">UPI · Cards · NetBanking · Wallets — unlocks automatically after payment</small>`:'<p style="margin:14px 0;color:var(--muted);text-align:center">Online payment is not available right now. Please try again later.</p>'):''}
  ${o.status==='cancelled'||o.status==='refunded'?`<p style="margin:14px 0;color:var(--muted);text-align:center">This order is ${o.status}.</p>`:''}`;

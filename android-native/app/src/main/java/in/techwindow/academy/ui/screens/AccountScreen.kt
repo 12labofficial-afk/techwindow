@@ -1,5 +1,6 @@
 package `in`.techwindow.academy.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -21,29 +23,46 @@ import `in`.techwindow.academy.auth.AuthManager
 import `in`.techwindow.academy.auth.AuthUser
 import `in`.techwindow.academy.data.OrderRow
 import `in`.techwindow.academy.data.SupabaseApi
+import `in`.techwindow.academy.ui.theme.LocalTwPalette
 import `in`.techwindow.academy.ui.theme.TwBlue
 import `in`.techwindow.academy.ui.theme.TwGreen
-import `in`.techwindow.academy.ui.theme.TwInk
-import `in`.techwindow.academy.ui.theme.TwLine
-import `in`.techwindow.academy.ui.theme.TwMuted
 import `in`.techwindow.academy.ui.theme.TwYellow
-import kotlinx.coroutines.launch
 
 @Composable
 fun AccountScreen() {
     val context = LocalContext.current
     val user by AuthManager.user.collectAsState()
     val loading by AuthManager.loading.collectAsState()
+    val error by AuthManager.error.collectAsState()
 
-    if (user == null) {
-        SignInPrompt(loading = loading, onSignIn = { AuthManager.startSignIn(context) })
-    } else {
-        SignedInAccount(user = user!!, onSignOut = { AuthManager.signOut(context) })
+    Box(Modifier.fillMaxSize()) {
+        if (user == null) {
+            SignInPrompt(loading = loading, onSignIn = { AuthManager.clearError(); AuthManager.startSignIn(context) })
+        } else {
+            SignedInAccount(user = user!!, onSignOut = { AuthManager.signOut(context) })
+        }
+        error?.let { msg ->
+            Surface(
+                color = MaterialTheme.colorScheme.error,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+                    .fillMaxWidth()
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(msg, color = Color.White, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = { AuthManager.clearError() }) { Text("Dismiss", color = Color.White, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun SignInPrompt(loading: Boolean, onSignIn: () -> Unit) {
+    val palette = LocalTwPalette.current
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -53,11 +72,11 @@ private fun SignInPrompt(loading: Boolean, onSignIn: () -> Unit) {
             Text("👤", modifier = Modifier.padding(28.dp), style = MaterialTheme.typography.displayMedium)
         }
         Spacer(Modifier.height(16.dp))
-        Text("Sign in to Tech Window", fontWeight = FontWeight.Bold, color = TwInk)
+        Text("Sign in to Tech Window", fontWeight = FontWeight.Bold, color = palette.ink)
         Spacer(Modifier.height(6.dp))
         Text(
             "See your orders, courses and account details.",
-            color = TwMuted,
+            color = palette.muted,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -66,7 +85,7 @@ private fun SignInPrompt(loading: Boolean, onSignIn: () -> Unit) {
             onClick = onSignIn,
             enabled = !loading,
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = TwInk),
+            colors = ButtonDefaults.buttonColors(containerColor = palette.card, contentColor = palette.ink),
             elevation = ButtonDefaults.buttonElevation(4.dp),
             modifier = Modifier.height(52.dp)
         ) {
@@ -83,10 +102,10 @@ private fun SignInPrompt(loading: Boolean, onSignIn: () -> Unit) {
 
 @Composable
 private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
+    val palette = LocalTwPalette.current
     var orders by remember { mutableStateOf<List<OrderRow>>(emptyList()) }
     var loadingOrders by remember { mutableStateOf(true) }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(user.id) {
         loadingOrders = true
@@ -121,14 +140,14 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(user.fullName, fontWeight = FontWeight.Bold, color = TwInk)
-                    Text(user.email, color = TwMuted, style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.weight(1f)) {
+                    Text(user.fullName, fontWeight = FontWeight.Bold, color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(user.email, color = palette.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (user.role == "admin") {
                         Spacer(Modifier.height(4.dp))
                         Surface(color = TwYellow.copy(alpha = 0.25f), shape = RoundedCornerShape(8.dp)) {
                             Text(
-                                "ADMIN", color = TwInk, fontWeight = FontWeight.Black,
+                                "ADMIN", color = palette.ink, fontWeight = FontWeight.Black,
                                 fontSize = 10.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -136,7 +155,7 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(24.dp))
-            Text("My Orders", fontWeight = FontWeight.Bold, color = TwInk, style = MaterialTheme.typography.titleMedium)
+            Text("My Orders & Payment History", fontWeight = FontWeight.Bold, color = palette.ink, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(10.dp))
         }
 
@@ -149,12 +168,12 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
         } else if (orders.isEmpty()) {
             item {
                 Surface(
-                    color = Color.White, shape = RoundedCornerShape(16.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, TwLine)
+                    color = palette.card, shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, palette.line)
                 ) {
                     Text(
                         "No orders yet. Enroll in a course from Home to see it here.",
-                        color = TwMuted, modifier = Modifier.padding(16.dp),
+                        color = palette.muted, modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -177,14 +196,16 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
 
 @Composable
 private fun OrderCard(order: OrderRow) {
+    val palette = LocalTwPalette.current
     val statusColor = when (order.status) {
         "paid" -> TwGreen
         "pending" -> TwYellow
-        else -> TwMuted
+        else -> palette.muted
     }
+    val payment = order.payments.firstOrNull { it.status == "captured" || it.status == "paid" } ?: order.payments.firstOrNull()
     Surface(
-        color = Color.White, shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, TwLine),
+        color = palette.card, shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, palette.line),
         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -194,20 +215,49 @@ private fun OrderCard(order: OrderRow) {
             ) {
                 Text(
                     order.items.joinToString(", ") { it.title }.ifBlank { "Order" },
-                    fontWeight = FontWeight.Bold, color = TwInk,
+                    fontWeight = FontWeight.Bold, color = palette.ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
+                Spacer(Modifier.width(8.dp))
                 Surface(color = statusColor.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp)) {
                     Text(
                         order.status.replaceFirstChar { it.uppercase() }, color = statusColor,
-                        fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
             Spacer(Modifier.height(4.dp))
+            Text(
+                formatDate(order.createdAt), color = palette.muted,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(6.dp))
             Text("₹${order.total.toInt()}", color = TwBlue, fontWeight = FontWeight.Black)
+            if (payment != null && order.status == "paid") {
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = palette.line)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Paid via ${payment.provider.ifBlank { "Razorpay" }.replaceFirstChar { it.uppercase() }}" +
+                        (payment.paidAt?.let { " · ${formatDate(it)}" } ?: ""),
+                    color = TwGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall
+                )
+                payment.razorpayPaymentId?.takeIf { it.isNotBlank() }?.let { txn ->
+                    Text("Txn ID: $txn", color = palette.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
+
+// java.time needs API 26+ (or desugaring, which isn't set up here); minSdk is 24, so
+// parse with SimpleDateFormat instead, which has always been available.
+private fun formatDate(iso: String): String = runCatching {
+    val inFmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    val date = inFmt.parse(iso.substringBefore('.').substringBefore('+').removeSuffix("Z")) ?: return iso
+    java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.getDefault()).format(date)
+}.getOrDefault(iso)

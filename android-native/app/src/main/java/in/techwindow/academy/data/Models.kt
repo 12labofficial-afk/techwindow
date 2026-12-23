@@ -53,13 +53,29 @@ data class OrderItemRow(
 )
 
 @Serializable
+data class PaymentRow(
+    val id: String,
+    val amount: Double = 0.0,
+    val provider: String = "",
+    val status: String = "",
+    @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("razorpay_payment_id") val razorpayPaymentId: String? = null,
+)
+
+@Serializable
 data class OrderRow(
     val id: String,
     val total: Double = 0.0,
     val status: String = "",
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("order_items") val items: List<OrderItemRow> = emptyList(),
+    val payments: List<PaymentRow> = emptyList(),
 )
 
 const val SUPABASE_URL = "https://nynjkqkxvoqieobmndyi.supabase.co"
 const val SUPABASE_ANON_KEY = "sb_publishable_1XtdYsv37aJz18WaGLq0fg_RMr4Z-M9"
+// Supabase's Auth (GoTrue) endpoints — /auth/v1/user, /auth/v1/token — validate the
+// apikey header as a JWT and reject the newer opaque "sb_publishable_..." key with a
+// silent 401, even though that key works fine for /rest/v1 and /storage/v1. Auth calls
+// must use this legacy anon JWT key instead.
+const val SUPABASE_AUTH_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55bmprcWt4dm9xaWVvYm1uZHlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODcxNzQsImV4cCI6MjExMjA2MzE3NH0.xn4sxtLQ3FBrOXj-qud4_Hv6Rj4NbEH6O6YZx07_9Ik"
