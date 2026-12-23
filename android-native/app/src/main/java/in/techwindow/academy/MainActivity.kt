@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -29,6 +30,10 @@ import `in`.techwindow.academy.ui.theme.TechWindowTheme
 import `in`.techwindow.academy.ui.theme.TwBlue
 import `in`.techwindow.academy.ui.theme.TwBg
 import `in`.techwindow.academy.ui.theme.TwMuted
+import `in`.techwindow.academy.update.UpdateCheckResult
+import `in`.techwindow.academy.update.UpdateChecker
+import `in`.techwindow.academy.update.UpdateManifest
+import kotlinx.coroutines.launch
 
 private sealed class Dest(val route: String, val label: String) {
     data object Home : Dest("home", "Home")
@@ -43,9 +48,105 @@ class MainActivity : ComponentActivity() {
         setContent {
             TechWindowTheme {
                 TwAppRoot()
+                UpdateGate()
             }
         }
     }
+}
+
+private sealed class UpdateUiState {
+    data object Idle : UpdateUiState()
+    data class Available(val manifest: UpdateManifest) : UpdateUiState()
+    data class Downloading(val manifest: UpdateManifest, val progress: Int) : UpdateUiState()
+    data class ReadyToInstall(val file: java.io.File) : UpdateUiState()
+    data class Failed(val manifest: UpdateManifest) : UpdateUiState()
+}
+
+/** Checks our own version.json (see android-native/release.sh) on every launch and
+ *  offers, or forces, an in-app update — no Play Store needed. */
+@Composable
+private fun UpdateGate() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
+    var dismissed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val current = context.packageManager.getPackageInfo(context.packageName, 0)
+        val code = if (android.os.Build.VERSION.SDK_INT >= 28) current.longVersionCode.toInt() else current.versionCode
+        when (val result = UpdateChecker.check(code)) {
+            is UpdateCheckResult.UpdateAvailable -> state = UpdateUiState.Available(result.manifest)
+            UpdateCheckResult.NoUpdate -> {}
+        }
+    }
+
+    val current = state
+    if (current == UpdateUiState.Idle || dismissed) return
+
+    val manifest = when (current) {
+        is UpdateUiState.Available -> current.manifest
+        is UpdateUiState.Downloading -> current.manifest
+        is UpdateUiState.Failed -> current.manifest
+        else -> null
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (manifest?.forceUpdate != true) dismissed = true },
+        title = { Text(if (manifest?.forceUpdate == true) "Update required" else "Update available") },
+        text = {
+            Column {
+                Text("A new version${if (manifest?.versionName?.isNotBlank() == true) " (${manifest.versionName})" else ""} of Tech Window Academy is ready.")
+                if (!manifest?.notes.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(manifest!!.notes, color = TwMuted)
+                }
+                when (current) {
+                    is UpdateUiState.Downloading -> {
+                        Spacer(Modifier.height(14.dp))
+                        LinearProgressIndicator(
+                            progress = { current.progress / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text("${current.progress}%", color = TwMuted)
+                    }
+                    is UpdateUiState.Failed -> {
+                        Spacer(Modifier.height(10.dp))
+                        Text("Download failed. Please try again.", color = MaterialTheme.colorScheme.error)
+                    }
+                    else -> {}
+                }
+            }
+        },
+        confirmButton = {
+            val downloading = current is UpdateUiState.Downloading
+            TextButton(
+                enabled = !downloading,
+                onClick = {
+                    val m = manifest ?: return@TextButton
+                    if (current is UpdateUiState.ReadyToInstall) {
+                        UpdateChecker.installApk(context, current.file)
+                        return@TextButton
+                    }
+                    scope.launch {
+                        state = UpdateUiState.Downloading(m, 0)
+                        val file = UpdateChecker.downloadApk(context, m.apkUrl) { p ->
+                            state = UpdateUiState.Downloading(m, p)
+                        }
+                        state = if (file != null) {
+                            UpdateChecker.installApk(context, file)
+                            UpdateUiState.ReadyToInstall(file)
+                        } else UpdateUiState.Failed(m)
+                    }
+                }
+            ) { Text(if (downloading) "Downloading…" else "Update now") }
+        },
+        dismissButton = {
+            if (manifest?.forceUpdate != true && current !is UpdateUiState.Downloading) {
+                TextButton(onClick = { dismissed = true }) { Text("Later") }
+            }
+        }
+    )
 }
 
 @Composable
