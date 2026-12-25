@@ -84,7 +84,7 @@ body{padding-bottom:0}
 <script src="../config.js?v=13"></script><script src="../seed.js?v=13"></script><script src="../tw.js?v=13"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
-const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
 /* Course category tabs shown on the home page under "Academic Programs" — keep this in sync with index.html's COURSE_CATS */
 const COURSE_CATS=['Animation Courses','YouTube Mastery','Website Design','Tailoring Courses'];
 let tab=location.hash.slice(1)||'dash',cache={};
@@ -137,8 +137,8 @@ async function dash(){
 }
 /* ===================== COURSES (products table, category = one of COURSE_CATS — matches the home page's tabs) ===================== */
 async function products(){
- const d=(await q(sb.from('products').select('*').order('sort_order').order('created_at',{ascending:false}))).filter(p=>p.category!=='Seminar');cache.products=d;
- view(T('Courses')+'<button class="b p" id="add">+ Add course</button></div><p class="help">Each course shows under its category as a tab on the home page.</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${E(p.category)} · ${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts"><button class="b" data-l="${p.id}">🎬 Lessons</button><button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No courses</b>Add your first course.</div>')+'</div>');
+ const d=(await q(sb.from('products').select('*').is('teacher_id',null).order('sort_order').order('created_at',{ascending:false}))).filter(p=>p.category!=='Seminar');cache.products=d;
+ view(T('Courses')+'<button class="b p" id="add">+ Add course</button></div><p class="help">Each course shows under its category as a tab on the home page. Teacher-submitted courses are moderated under the <b>Teachers</b> tab.</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="" onerror="this.remove()">`:''}</div><div><h4>${E(p.title)}</h4><small>${E(p.category)} · ${TW.money(p.price)}${p.original_price>p.price?` <s>${TW.money(p.original_price)}</s>`:''} ${p.is_active?'':'· <b>Hidden</b>'}</small></div><div class="acts"><button class="b" data-l="${p.id}">🎬 Lessons</button><button class="b" data-e="${p.id}">Edit</button><button class="b" data-v="${p.id}">${p.is_active?'Hide':'Show'}</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No courses</b>Add your first course.</div>')+'</div>');
  $('#add').onclick=()=>prodForm();
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>prodForm(d.find(x=>x.id===b.dataset.e)));
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lessonsSheet(d.find(x=>x.id===b.dataset.l)));
@@ -207,6 +207,70 @@ async function prodForm(p){
   try{const r=p.id?await q(sb.from('products').update(row).eq('id',p.id).select().single()):await q(sb.from('products').insert(row).select().single());
    const url=v.file.value.trim();if(url)await q(sb.from('product_files').upsert({product_id:r.id,url}));else if(p.id)await q(sb.from('product_files').delete().eq('product_id',r.id));
    ok();closeSheet();products()}catch(err){TW.toast(errMsg(err))}};
+}
+/* ===================== TEACHERS (multi-vendor marketplace) ===================== */
+async function teachers(){
+ const [all,pendingCourses,sales,payouts]=await Promise.all([
+  q(sb.from('teachers').select('*').order('created_at',{ascending:false})),
+  q(sb.from('products').select('*').not('teacher_id','is',null).eq('approval_status','pending').order('created_at',{ascending:false})),
+  q(sb.from('teacher_sales').select('teacher_id,teacher_share,order_status')),
+  q(sb.from('teacher_payouts').select('teacher_id,amount'))
+ ]);
+ const earned={},paid={};
+ sales.forEach(s=>{if(s.order_status==='paid')earned[s.teacher_id]=(earned[s.teacher_id]||0)+(s.teacher_share||0)});
+ payouts.forEach(p=>{paid[p.teacher_id]=(paid[p.teacher_id]||0)+p.amount});
+ const pend=all.filter(t=>t.status==='pending'),app=all.filter(t=>t.status==='approved'),rej=all.filter(t=>t.status==='rejected');
+ const tname=id=>{const t=all.find(x=>x.id===id);return t?E(t.full_name):'—'};
+ view(T('Teachers')+`<small style="color:var(--muted)">${app.length} approved · ${pend.length} pending · ${rej.length} rejected</small></div>`
+  +(pendingCourses.length?`<h3 style="margin:6px 0 10px">📝 Courses awaiting review (${pendingCourses.length})</h3><div class="rows">`+pendingCourses.map(p=>`<div class="row"><div class="th">${p.image_url?`<img src="${E(p.image_url)}" alt="">`:''}</div><div><h4>${E(p.title)}</h4><small>by ${tname(p.teacher_id)} · ${E(p.category)} · ${TW.money(p.price)}</small></div><div class="acts"><button class="b" data-pv="${p.id}">Preview</button><button class="b g" data-pa="${p.id}">Approve</button><button class="b d" data-pr="${p.id}">Reject</button></div></div>`).join('')+'</div>':'')
+  +`<h3 style="margin:18px 0 10px">⏳ Applications pending review (${pend.length})</h3><div class="rows">`+(pend.map(t=>`<div class="row" style="grid-template-columns:1fr auto"><div><h4>${E(t.full_name)}</h4><small style="display:block">${E(t.email)}${t.phone?' · '+E(t.phone):''} · teaches: ${E(t.category||'—')}</small><small style="display:block">${E(t.bio||'')}</small></div><div class="acts"><button class="b" data-tv="${t.id}">View</button><button class="b g" data-ta="${t.id}">Approve</button><button class="b d" data-tr="${t.id}">Reject</button></div></div>`).join('')||'<div class="empty">No pending applications</div>')+'</div>'
+  +`<h3 style="margin:18px 0 10px">✅ Approved teachers (${app.length})</h3><div class="rows">`+(app.map(t=>{const e=earned[t.id]||0,pd=paid[t.id]||0,due=e-pd;
+    return `<div class="row" style="grid-template-columns:1fr auto"><div><h4>${E(t.full_name)} <small style="font-weight:700">· ${t.commission_pct}% share</small></h4><small>${E(t.email)} · earned ${TW.money(e)} · paid ${TW.money(pd)} · <b>due ${TW.money(due)}</b></small></div><div class="acts"><button class="b" data-te="${t.id}">Manage</button></div></div>`}).join('')||'<div class="empty">No approved teachers yet</div>')+'</div>'
+  +(rej.length?`<h3 style="margin:18px 0 10px">✗ Rejected (${rej.length})</h3><div class="rows">`+rej.map(t=>`<div class="row" style="grid-template-columns:1fr auto"><div><h4>${E(t.full_name)}</h4><small>${E(t.email)}${t.reject_reason?' · reason: '+E(t.reject_reason):''}</small></div><div class="acts"><button class="b" data-tv="${t.id}">View</button></div></div>`).join('')+'</div>':''));
+
+ document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>prodForm(pendingCourses.find(x=>x.id===b.dataset.pv)));
+ document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=async()=>{await q(sb.from('products').update({approval_status:'approved',reject_reason:null}).eq('id',b.dataset.pa));ok('Course approved ✓');teachers()});
+ document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{const r=prompt('Reject this course — reason (shown to the teacher):','');if(r===null)return;await q(sb.from('products').update({approval_status:'rejected',reject_reason:r,is_active:false}).eq('id',b.dataset.pr));ok('Course rejected');teachers()});
+
+ const viewTeacher=id=>{const t=all.find(x=>x.id===id);if(!t)return;
+  openSheet(`<h3>${E(t.full_name)}<button class="x" id="xx">×</button></h3>
+   <div class="ustats"><div><b>${E(t.status)}</b><small>Status</small></div><div><b>${t.commission_pct??'—'}%</b><small>Commission</small></div><div><b>${TW.money(earned[t.id]||0)}</b><small>Earned</small></div></div>
+   <div class="form2"><div class="fld full"><label>Email</label><input disabled value="${E(t.email)}"></div>
+   <div class="fld"><label>Phone</label><input disabled value="${E(t.phone||'')}"></div>
+   <div class="fld"><label>Category</label><input disabled value="${E(t.category||'')}"></div>
+   <div class="fld full"><label>Experience</label><input disabled value="${E(t.experience||'')}"></div>
+   <div class="fld full"><label>Portfolio / sample work</label><input disabled value="${E(t.portfolio_url||'')}"></div>
+   <div class="fld full"><label>About / bio</label><textarea disabled>${E(t.bio||'')}</textarea></div></div>
+   ${t.status==='pending'?`<div class="fld"><label>Set commission % (teacher's share of each sale)</label><input id="tcPct" type="number" min="1" max="99" value="70"></div><div style="display:flex;gap:10px"><button class="b g" id="tApprove" style="flex:1;height:44px">Approve</button><button class="b d" id="tReject" style="flex:1;height:44px">Reject</button></div>`:''}
+   ${t.status==='rejected'&&t.reject_reason?`<div class="ubox warn"><b>Rejected</b>${E(t.reject_reason)}</div>`:''}`);
+  $('#xx').onclick=closeSheet;
+  const A=$('#tApprove');if(A)A.onclick=async()=>{const pct=+$('#tcPct').value;if(!pct||pct<1||pct>99)return TW.toast('Valid commission % enter karein (1-99)');
+   await q(sb.from('teachers').update({status:'approved',commission_pct:pct,reviewed_at:new Date().toISOString(),reject_reason:null}).eq('id',id));ok('Teacher approved ✓');closeSheet();teachers()};
+  const R=$('#tReject');if(R)R.onclick=async()=>{const r=prompt('Reject — reason (shown to the applicant):','');if(r===null)return;
+   await q(sb.from('teachers').update({status:'rejected',reject_reason:r,reviewed_at:new Date().toISOString()}).eq('id',id));ok('Rejected');closeSheet();teachers()};
+ };
+ document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>viewTeacher(b.dataset.tv));
+ document.querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>viewTeacher(b.dataset.ta));
+ document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>viewTeacher(b.dataset.tr));
+
+ document.querySelectorAll('[data-te]').forEach(b=>b.onclick=async()=>{const t=all.find(x=>x.id===b.dataset.te);
+  const e=earned[t.id]||0,pd=paid[t.id]||0,due=e-pd;
+  const hist=await q(sb.from('teacher_payouts').select('*').eq('teacher_id',t.id).order('created_at',{ascending:false}));
+  openSheet(`<h3>${E(t.full_name)}<button class="x" id="xx">×</button></h3>
+   <div class="ustats"><div><b>${TW.money(e)}</b><small>Total earned</small></div><div><b>${TW.money(pd)}</b><small>Paid out</small></div><div><b>${TW.money(due)}</b><small>Due now</small></div></div>
+   <div class="fld"><label>Commission %</label><input id="tePct" type="number" min="1" max="99" value="${t.commission_pct}"></div>
+   <div style="display:flex;gap:10px;margin-bottom:14px"><button class="b" id="teSavePct" style="flex:1;height:42px">Save commission</button><button class="b d" id="teSuspend" style="flex:1;height:42px">Suspend teacher</button></div>
+   <h4 style="margin:10px 0 8px">Record a payout</h4>
+   <div class="form2"><div class="fld"><label>Amount ₹</label><input id="tePayAmt" type="number" min="1" value="${due>0?due:''}"></div><div class="fld"><label>Note (UTR / method)</label><input id="tePayNote" placeholder="UPI / bank ref"></div></div>
+   <button class="btn-y" id="tePaySave" style="justify-content:center;width:100%;margin-bottom:14px">Mark as paid</button>
+   <h4 style="margin:10px 0 8px">Payout history</h4><div class="rows">${hist.map(h=>`<div class="row" style="grid-template-columns:1fr auto"><div><h4>${TW.money(h.amount)}</h4><small>${new Date(h.created_at).toLocaleString()}${h.note?' · '+E(h.note):''}</small></div></div>`).join('')||'<div class="empty">No payouts recorded yet</div>'}</div>`);
+  $('#xx').onclick=closeSheet;
+  $('#teSavePct').onclick=async()=>{const pct=+$('#tePct').value;if(!pct||pct<1||pct>99)return TW.toast('Valid % enter karein');await q(sb.from('teachers').update({commission_pct:pct}).eq('id',t.id));ok('Commission updated ✓');closeSheet();teachers()};
+  $('#teSuspend').onclick=async()=>{if(!confirm(`Suspend ${t.full_name}? Their courses stay as they are, but they move back to "rejected" and lose dashboard access until re-approved.`))return;
+   await q(sb.from('teachers').update({status:'rejected',reject_reason:'Suspended by admin'}).eq('id',t.id));ok('Suspended');closeSheet();teachers()};
+  $('#tePaySave').onclick=async()=>{const amt=+$('#tePayAmt').value;if(!amt||amt<1)return TW.toast('Valid amount enter karein');
+   await q(sb.from('teacher_payouts').insert({teacher_id:t.id,amount:amt,note:$('#tePayNote').value.trim()||null,created_by:TW.user.id}));ok('Payout recorded ✓');closeSheet();teachers()};
+ });
 }
 /* ===================== ORDERS ===================== */
 let ofilter='all';
@@ -508,6 +572,6 @@ async function users(){
  document.querySelectorAll('[data-uf]').forEach(b=>b.onclick=()=>{ufilter=b.dataset.uf;users()});
  draw();
 }
-const VIEWS={dash,products,videos,banners,seminar,orders,chat,testi,settings,users};
+const VIEWS={dash,products,teachers,videos,banners,seminar,orders,chat,testi,settings,users};
 start();
 </script></body></html>
