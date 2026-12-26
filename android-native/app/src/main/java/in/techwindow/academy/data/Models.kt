@@ -13,6 +13,52 @@ data class Course(
     @SerialName("original_price") val originalPrice: Double = 0.0,
     val category: String = "",
     @SerialName("is_active") val isActive: Boolean = true,
+    val label: String = "",
+    val points: List<String> = emptyList(),
+    @SerialName("teacher_id") val teacherId: String? = null,
+    @SerialName("approval_status") val approvalStatus: String = "approved",
+    @SerialName("reject_reason") val rejectReason: String? = null,
+)
+
+@Serializable
+data class Teacher(
+    val id: String,
+    @SerialName("user_id") val userId: String = "",
+    @SerialName("full_name") val fullName: String = "",
+    val email: String = "",
+    val phone: String? = null,
+    val category: String? = null,
+    val bio: String? = null,
+    val experience: String? = null,
+    @SerialName("portfolio_url") val portfolioUrl: String? = null,
+    val status: String = "pending",
+    @SerialName("commission_pct") val commissionPct: Double? = null,
+    @SerialName("reject_reason") val rejectReason: String? = null,
+)
+
+@Serializable
+data class TeacherSale(
+    @SerialName("order_date") val orderDate: String = "",
+    @SerialName("order_status") val orderStatus: String = "",
+    val title: String = "",
+    val price: Double = 0.0,
+    @SerialName("teacher_share") val teacherShare: Double = 0.0,
+)
+
+@Serializable
+data class TeacherPayout(
+    val id: String,
+    val amount: Double = 0.0,
+    val note: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+data class CourseLesson(
+    val id: String,
+    val title: String = "",
+    @SerialName("storage_path") val storagePath: String = "",
+    @SerialName("sort_order") val sortOrder: Int = 0,
 )
 
 @Serializable

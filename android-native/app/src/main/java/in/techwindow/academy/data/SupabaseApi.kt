@@ -30,6 +30,81 @@ object SupabaseApi {
         }
     }
 
+    /** An authenticated GET — RLS restricts the rows to what this user may see. */
+    private fun getAuthed(path: String, accessToken: String): String {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/$path")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string() ?: "[]"
+            if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "HTTP ${resp.code}")
+            return raw
+        }
+    }
+
+    private fun postJson(path: String, accessToken: String, bodyJson: String): String {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/$path")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Prefer", "return=representation")
+            .post(bodyJson.toRequestBody("application/json".toMediaType()))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string() ?: "[]"
+            if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "HTTP ${resp.code}")
+            return raw
+        }
+    }
+
+    private fun patchJson(path: String, accessToken: String, bodyJson: String) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/$path")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Content-Type", "application/json")
+            .patch(bodyJson.toRequestBody("application/json".toMediaType()))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string() ?: ""
+            if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "HTTP ${resp.code}")
+        }
+    }
+
+    private fun deleteReq(path: String, accessToken: String) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/$path")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .delete()
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string() ?: ""
+            if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "HTTP ${resp.code}")
+        }
+    }
+
+    /** Uploads raw bytes to a Supabase Storage bucket — the same REST endpoint the website's
+     *  admin panel uses (sb.storage.from(bucket).upload(...)). */
+    private fun uploadBinary(bucket: String, storagePath: String, accessToken: String, bytes: ByteArray, contentType: String) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/storage/v1/object/$bucket/$storagePath")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("x-upsert", "true")
+            .post(bytes.toRequestBody(contentType.toMediaType()))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string() ?: ""
+            if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "Upload failed (HTTP ${resp.code})")
+        }
+    }
+
+    private fun jstr(s: String?): String = if (s == null) "null" else "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+
     suspend fun courses(): List<Course> = withContext(Dispatchers.IO) {
         val body = get("products?select=*&is_active=eq.true&category=neq.Seminar&order=category.asc")
         json.decodeFromString(ListSerializer(Course.serializer()), body)
@@ -127,5 +202,111 @@ object SupabaseApi {
             }
             result.status ?: "unknown"
         }
+    }
+
+    // ===================== TEACHER MARKETPLACE =====================
+
+    /** This user's own teacher application/account, if any (RLS returns only their own row). */
+    suspend fun myTeacher(accessToken: String): Teacher? = withContext(Dispatchers.IO) {
+        val body = getAuthed("teachers?select=*", accessToken)
+        json.decodeFromString(ListSerializer(Teacher.serializer()), body).firstOrNull()
+    }
+
+    suspend fun applyTeacher(
+        accessToken: String, fullName: String, email: String, phone: String,
+        category: String, experience: String, portfolioUrl: String, bio: String
+    ): Unit = withContext(Dispatchers.IO) {
+        val body = """{"full_name":${jstr(fullName)},"email":${jstr(email)},"phone":${jstr(phone)},"category":${jstr(category)},"experience":${jstr(experience)},"portfolio_url":${jstr(portfolioUrl)},"bio":${jstr(bio)}}"""
+        postJson("teachers", accessToken, body)
+        Unit
+    }
+
+    /** Resubmits a previously-rejected application — flips status back to pending (guarded server-side). */
+    suspend fun resubmitTeacher(
+        accessToken: String, id: String, fullName: String, email: String, phone: String,
+        category: String, experience: String, portfolioUrl: String, bio: String
+    ): Unit = withContext(Dispatchers.IO) {
+        val body = """{"full_name":${jstr(fullName)},"email":${jstr(email)},"phone":${jstr(phone)},"category":${jstr(category)},"experience":${jstr(experience)},"portfolio_url":${jstr(portfolioUrl)},"bio":${jstr(bio)},"status":"pending"}"""
+        patchJson("teachers?id=eq.$id", accessToken, body)
+    }
+
+    suspend fun teacherCourses(accessToken: String, teacherId: String): List<Course> = withContext(Dispatchers.IO) {
+        val body = getAuthed("products?select=*&teacher_id=eq.$teacherId&order=created_at.desc", accessToken)
+        json.decodeFromString(ListSerializer(Course.serializer()), body)
+    }
+
+    suspend fun teacherSales(accessToken: String): List<TeacherSale> = withContext(Dispatchers.IO) {
+        val body = getAuthed("teacher_sales?select=*&order=order_date.desc", accessToken)
+        json.decodeFromString(ListSerializer(TeacherSale.serializer()), body)
+    }
+
+    suspend fun teacherPayouts(accessToken: String, teacherId: String): List<TeacherPayout> = withContext(Dispatchers.IO) {
+        val body = getAuthed("teacher_payouts?select=*&teacher_id=eq.$teacherId&order=created_at.desc", accessToken)
+        json.decodeFromString(ListSerializer(TeacherPayout.serializer()), body)
+    }
+
+    /** Creates a new course for this teacher — goes live only after admin approval. */
+    suspend fun createCourse(
+        accessToken: String, teacherId: String, title: String, category: String, label: String,
+        description: String, points: List<String>, imageUrl: String, price: Int, originalPrice: Int, isActive: Boolean
+    ): Unit = withContext(Dispatchers.IO) {
+        val pts = points.joinToString(",") { jstr(it) }
+        val body = """{"teacher_id":"$teacherId","title":${jstr(title)},"category":${jstr(category)},"label":${jstr(label)},"description":${jstr(description)},"points":[$pts],"image_url":${jstr(imageUrl)},"price":$price,"original_price":$originalPrice,"is_active":$isActive}"""
+        postJson("products", accessToken, body)
+        Unit
+    }
+
+    suspend fun updateCourse(
+        accessToken: String, id: String, teacherId: String, title: String, category: String, label: String,
+        description: String, points: List<String>, imageUrl: String, price: Int, originalPrice: Int, isActive: Boolean
+    ): Unit = withContext(Dispatchers.IO) {
+        val pts = points.joinToString(",") { jstr(it) }
+        val body = """{"teacher_id":"$teacherId","title":${jstr(title)},"category":${jstr(category)},"label":${jstr(label)},"description":${jstr(description)},"points":[$pts],"image_url":${jstr(imageUrl)},"price":$price,"original_price":$originalPrice,"is_active":$isActive}"""
+        patchJson("products?id=eq.$id", accessToken, body)
+    }
+
+    suspend fun setCourseActive(accessToken: String, id: String, active: Boolean): Unit = withContext(Dispatchers.IO) {
+        patchJson("products?id=eq.$id", accessToken, """{"is_active":$active}""")
+    }
+
+    suspend fun deleteCourse(accessToken: String, id: String): Unit = withContext(Dispatchers.IO) {
+        deleteReq("products?id=eq.$id", accessToken)
+    }
+
+    /** Uploads a cover image and returns its public URL — same `product-images` bucket the website uses. */
+    suspend fun uploadCourseImage(accessToken: String, bytes: ByteArray, fileName: String, contentType: String): String =
+        withContext(Dispatchers.IO) {
+            val path = "${System.currentTimeMillis()}-${fileName.replace(Regex("[^\\w.\\-]"), "_")}"
+            uploadBinary("product-images", path, accessToken, bytes, contentType.ifBlank { "image/jpeg" })
+            "$SUPABASE_URL/storage/v1/object/public/product-images/$path"
+        }
+
+    suspend fun courseLessons(accessToken: String, productId: String): List<CourseLesson> = withContext(Dispatchers.IO) {
+        val body = getAuthed("course_lessons?select=*&product_id=eq.$productId&order=sort_order.asc", accessToken)
+        json.decodeFromString(ListSerializer(CourseLesson.serializer()), body)
+    }
+
+    /** Uploads a lesson video into the private `course-videos` bucket and records it — the video is
+     *  never public; buyers get a short-lived signed link, same as the website's admin panel. */
+    suspend fun uploadLesson(
+        accessToken: String, productId: String, title: String, sortOrder: Int,
+        bytes: ByteArray, fileName: String, contentType: String
+    ): Unit = withContext(Dispatchers.IO) {
+        val storagePath = "$productId/${System.currentTimeMillis()}-${fileName.replace(Regex("[^\\w.\\-]"), "_")}"
+        uploadBinary("course-videos", storagePath, accessToken, bytes, contentType.ifBlank { "video/mp4" })
+        val body = """{"product_id":"$productId","title":${jstr(title)},"storage_path":${jstr(storagePath)},"sort_order":$sortOrder}"""
+        postJson("course_lessons", accessToken, body)
+        Unit
+    }
+
+    suspend fun deleteLesson(accessToken: String, lessonId: String, storagePath: String): Unit = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/storage/v1/object/course-videos/$storagePath")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .delete()
+            .build()
+        client.newCall(req).execute().close()
+        deleteReq("course_lessons?id=eq.$lessonId", accessToken)
     }
 }

@@ -41,7 +41,7 @@ import `in`.techwindow.academy.ui.theme.TwRed
 import `in`.techwindow.academy.ui.theme.TwYellow
 
 @Composable
-fun AccountScreen() {
+fun AccountScreen(onOpenTeacher: () -> Unit = {}) {
     val context = LocalContext.current
     val user by AuthManager.user.collectAsState()
     val loading by AuthManager.loading.collectAsState()
@@ -51,7 +51,7 @@ fun AccountScreen() {
         if (user == null) {
             SignInPrompt(loading = loading, onSignIn = { AuthManager.clearError(); AuthManager.startSignIn(context) })
         } else {
-            SignedInAccount(user = user!!, onSignOut = { AuthManager.signOut(context) })
+            SignedInAccount(user = user!!, onSignOut = { AuthManager.signOut(context) }, onOpenTeacher = onOpenTeacher)
         }
         error?.let { msg ->
             Surface(
@@ -113,7 +113,7 @@ private fun SignInPrompt(loading: Boolean, onSignIn: () -> Unit) {
 }
 
 @Composable
-private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
+private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit, onOpenTeacher: () -> Unit = {}) {
     val palette = LocalTwPalette.current
     var orders by remember { mutableStateOf<List<OrderRow>>(emptyList()) }
     var loadingOrders by remember { mutableStateOf(true) }
@@ -199,7 +199,22 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit) {
         }
 
         item {
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(24.dp))
+            Surface(
+                color = palette.card, shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, palette.line),
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenTeacher)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("🧑\u200D🏫 Teacher Dashboard", fontWeight = FontWeight.Bold, color = palette.ink)
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.muted)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
             OutlinedButton(
                 onClick = onSignOut,
                 shape = RoundedCornerShape(14.dp),

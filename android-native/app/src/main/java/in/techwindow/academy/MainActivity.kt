@@ -30,6 +30,7 @@ import `in`.techwindow.academy.ui.screens.CourseDetailScreen
 import `in`.techwindow.academy.ui.screens.CoursesScreen
 import `in`.techwindow.academy.ui.screens.HomeScreen
 import `in`.techwindow.academy.ui.screens.SettingsScreen
+import `in`.techwindow.academy.ui.screens.TeacherScreen
 import `in`.techwindow.academy.ui.theme.LocalTwPalette
 import `in`.techwindow.academy.ui.theme.TechWindowTheme
 import `in`.techwindow.academy.ui.theme.TwBlue
@@ -168,6 +169,7 @@ private fun TwAppRoot() {
     val vm: HomeViewModel = viewModel()
     val nav = rememberNavController()
     var selectedCourse by remember { mutableStateOf<Course?>(null) }
+    var showTeacher by remember { mutableStateOf(false) }
     val palette = LocalTwPalette.current
 
     Scaffold(
@@ -187,6 +189,7 @@ private fun TwAppRoot() {
                         selected = selected,
                         onClick = {
                             selectedCourse = null
+                            showTeacher = false
                             nav.navigate(dest.route) {
                                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true
@@ -208,6 +211,8 @@ private fun TwAppRoot() {
         Box(Modifier.padding(pad)) {
             if (selectedCourse != null) {
                 CourseDetailScreen(course = selectedCourse!!, onBack = { selectedCourse = null })
+            } else if (showTeacher) {
+                TeacherScreen(onBack = { showTeacher = false })
             } else {
                 NavHost(nav, startDestination = Dest.Home.route) {
                     composable(Dest.Home.route) {
@@ -224,7 +229,7 @@ private fun TwAppRoot() {
                     }
                     composable(Dest.Courses.route) { CoursesScreen(vm, onOpenCourse = { selectedCourse = it }) }
                     composable(Dest.Settings.route) { SettingsScreen() }
-                    composable(Dest.Account.route) { AccountScreen() }
+                    composable(Dest.Account.route) { AccountScreen(onOpenTeacher = { showTeacher = true }) }
                 }
             }
         }
