@@ -73,6 +73,13 @@
 .ci{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
 .ci .bn-img{flex:0 0 96px;min-height:64px;align-self:auto;aspect-ratio:16/10}.ci .i{flex:1;min-width:0}.ci h4{font-size:14px;line-height:1.3}.ci b{color:var(--blue)}
 .tot{display:flex;justify-content:space-between;font-weight:900;font-size:19px;padding:10px 18px 0}
+.btn-apk{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 16px 0 14px;border-radius:12px;background:#0f1a2e;color:#fff;border:1px solid #1f2d47;box-shadow:0 6px 14px -4px rgba(15,26,46,.5);transition:.12s}
+.btn-apk:hover{transform:translateY(-1px)}.btn-apk:active{transform:translateY(1px)}
+.btn-apk svg{width:24px;height:24px;flex:none}
+.btn-apk .tx{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.btn-apk .tx small{font-size:9.5px;letter-spacing:.06em;color:#b7c3dc;font-weight:700;text-transform:uppercase}
+.btn-apk .tx b{font-size:15.5px;font-weight:800}
+.btn-apk[disabled]{opacity:.6;cursor:default}
 </style></head><body>
 <header class="hdr"><a class="logo" href="index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Academy</i></div></a>
  <nav><a href="index.html">Home</a><a href="#courses">Courses</a><a href="#" id="navOrders">My Orders</a><a href="collaborate.html">Collaborate</a><a href="teacher.html">Teach with us</a></nav><div class="sp"></div>
@@ -82,7 +89,12 @@
  <div class="bn"><span class="lbl y" id="hBadge">The Animation Zone</span>
   <h1 class="bigtitle" id="hTitle">Create <em>2D Animation</em> faster with premium assets</h1>
   <p class="lead" id="hText">Backgrounds, characters, green screens, sample packs and complete Hindi courses for ChromaToons, SaralToons, AutoDraft AI &amp; Adobe Animate.</p>
-  <div class="buy"><a class="btn-y" href="#courses">Start Learning ›</a></div></div>
+  <div class="buy"><a class="btn-y" href="#courses">Start Learning ›</a>
+   <button class="btn-apk" id="apkBtn" type="button" title="Download the Tech Window Android app">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.5.5 0 10-.87-.5l-1.86 3.22a9.93 9.93 0 00-8.42 0L6.43 5.8a.5.5 0 10-.87.5l1.84 3.18A9.93 9.93 0 002 17h20a9.93 9.93 0 00-4.4-7.52zM7.5 14a1 1 0 110-2 1 1 0 010 2zm9 0a1 1 0 110-2 1 1 0 010 2z"/></svg>
+    <span class="tx"><small>Download for</small><b id="apkBtnLabel">Android</b></span>
+   </button>
+  </div></div>
  <div class="vidwrap" id="vidWrap" hidden>
   <div class="vid"><iframe id="heroVid" title="Tech Window" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
  </div>
@@ -399,5 +411,22 @@ paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(
  const [S,pr,T,SM,V,B]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos(),TW.banners()]);
  paint(S,pr,T,SM,V,B);                                                // then fresh data from the database
  await TW.ready;await refreshOwned();
+})();
+
+/* Android app download — always points at the latest APK via the same version.json
+   the app itself polls for in-app updates (see android-native/release.sh). */
+(()=>{
+ const btn=document.getElementById('apkBtn');if(!btn)return;
+ const lbl=document.getElementById('apkBtnLabel');
+ let apkUrl='';
+ fetch('https://nynjkqkxvoqieobmndyi.supabase.co/storage/v1/object/public/app-releases/version.json?t='+Date.now())
+  .then(r=>r.ok?r.json():null).then(m=>{if(m&&m.apkUrl){apkUrl=m.apkUrl;if(m.versionName)lbl.textContent='Android · v'+m.versionName}})
+  .catch(()=>{});
+ btn.onclick=()=>{
+  if(!apkUrl){TW.toast('App link load ho raha hai, thoda ruk ke try karein');return}
+  const a=document.createElement('a');a.href=apkUrl;a.download='TechWindow.apk';a.rel='noopener';
+  document.body.appendChild(a);a.click();a.remove();
+  TW.toast('Download shuru ho gaya ✓ Install karte waqt "unknown apps" allow karein');
+ };
 })();
 </script></body></html>
