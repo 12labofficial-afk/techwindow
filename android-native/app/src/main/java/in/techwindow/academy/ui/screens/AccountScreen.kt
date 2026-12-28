@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
@@ -403,6 +404,9 @@ fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
     var lessons by remember { mutableStateOf<List<CourseLesson>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var playingUrl by remember { mutableStateOf<String?>(null) }
+
+    playingUrl?.let { url -> SecureVideoPlayerDialog(url = url, onClose = { playingUrl = null }) }
 
     LaunchedEffect(productId) {
         try {
@@ -440,10 +444,7 @@ fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
                                     try {
                                         val token = AuthManager.ensureFreshToken(context)
                                         if (token != null) {
-                                            val url = SupabaseApi.lessonVideoUrl(token, lesson)
-                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-                                            intent.setDataAndType(android.net.Uri.parse(url), "video/mp4")
-                                            context.startActivity(intent)
+                                            playingUrl = SupabaseApi.lessonVideoUrl(token, lesson)
                                         }
                                     } catch (e: Exception) {
                                         android.widget.Toast.makeText(context, e.message ?: "Video load nahi hua", android.widget.Toast.LENGTH_SHORT).show()
@@ -455,6 +456,42 @@ fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
                         if (i < lessons.lastIndex) HorizontalDivider(color = palette.line)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Plays a lesson video inside our own ExoPlayer view, in a full-screen Dialog with its own
+ *  Android Window flagged FLAG_SECURE — Android then shows a black frame to any screenshot or
+ *  screen-recording attempt of this window, and the video never leaves the app as a URL handed
+ *  to Chrome/a download manager/another video app. Not real DRM (a rooted device or an external
+ *  camera can still capture it), but it blocks every ordinary "save/record this" path. */
+@Composable
+private fun SecureVideoPlayerDialog(url: String, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val player = remember {
+        androidx.media3.exoplayer.ExoPlayer.Builder(context).build().apply {
+            setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    DisposableEffect(Unit) { onDispose { player.release() } }
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        DisposableEffect(Unit) {
+            val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                factory = { androidx.media3.ui.PlayerView(it).apply { this.player = player; useController = true } },
+                modifier = Modifier.fillMaxSize()
+            )
+            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
             }
         }
     }

@@ -335,7 +335,7 @@ object SupabaseApi {
                     ?: throw RuntimeException("Video load nahi hua")
             }
         } else {
-            val body = """{"expiresIn":240}"""
+            val body = """{"expiresIn":5400}"""
             val req = Request.Builder()
                 .url("$SUPABASE_URL/storage/v1/object/sign/course-videos/${lesson.storagePath}")
                 .addHeader("apikey", SUPABASE_ANON_KEY)

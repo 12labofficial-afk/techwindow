@@ -1,6 +1,6 @@
 // Edge Function "course-video" — the only place that ever talks to Cloudflare R2.
 // R2 credentials live only here (as Supabase secrets), never in the browser or the app.
-//   action "sign":        buyer/admin/owning-teacher -> a ~4-minute presigned GET URL for one
+//   action "sign":        buyer/admin/owning-teacher -> a 90-minute presigned GET URL for one
 //                          lesson's video (only if this user is admin, the course's teacher,
 //                          or has a PAID order for that course)
 //   action "upload-url":  admin, or the course's own teacher -> a short presigned PUT URL to
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
           .eq("product_id", lesson.product_id).eq("orders.user_id", user.id).eq("orders.status", "paid").limit(1);
         if (!owns || owns.length === 0) return json({ error: "Aapne is course ka payment nahi kiya hai." }, 403);
       }
-      const url = await presignR2(r2, "GET", lesson.storage_path, 240);
+      const url = await presignR2(r2, "GET", lesson.storage_path, 5400);
       return json({ url });
     }
 
