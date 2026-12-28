@@ -444,7 +444,14 @@ fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
                                     try {
                                         val token = AuthManager.ensureFreshToken(context)
                                         if (token != null) {
-                                            playingUrl = SupabaseApi.lessonVideoUrl(token, lesson)
+                                            val signedUrl = SupabaseApi.lessonVideoUrl(token, lesson)
+                                            playingUrl = if (lesson.encKey != null) {
+                                                val encBytes = SupabaseApi.fetchBytes(signedUrl)
+                                                val plainBytes = SupabaseApi.decryptVideoBytes(encBytes, lesson.encKey)
+                                                val tmp = java.io.File.createTempFile("lesson_", ".mp4", context.cacheDir)
+                                                tmp.writeBytes(plainBytes)
+                                                android.net.Uri.fromFile(tmp).toString()
+                                            } else signedUrl
                                         }
                                     } catch (e: Exception) {
                                         android.widget.Toast.makeText(context, e.message ?: "Video load nahi hua", android.widget.Toast.LENGTH_SHORT).show()
@@ -476,7 +483,13 @@ private fun SecureVideoPlayerDialog(url: String, onClose: () -> Unit) {
             playWhenReady = true
         }
     }
-    DisposableEffect(Unit) { onDispose { player.release() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            player.release()
+            // a decrypted lesson plays from a temp file in cacheDir (file://...) — clean it up
+            if (url.startsWith("file://")) runCatching { java.io.File(android.net.Uri.parse(url).path ?: "").delete() }
+        }
+    }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val view = androidx.compose.ui.platform.LocalView.current

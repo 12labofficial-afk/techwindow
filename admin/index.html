@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=17">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=18">
 <style>
 body{padding-bottom:0}
 .topbar{position:sticky;top:0;z-index:55;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -81,7 +81,7 @@ body{padding-bottom:0}
 </style></head><body>
 <div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../config.js?v=17"></script><script src="../seed.js?v=17"></script><script src="../tw.js?v=17"></script>
+<script src="../config.js?v=18"></script><script src="../seed.js?v=18"></script><script src="../tw.js?v=18"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
 const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
@@ -165,10 +165,14 @@ async function lessonsSheet(p){
   btn.disabled=true;btn.textContent='Uploading…';st.textContent='⏳ Uploading video… (bada file ho sakta hai, thoda wait karein)';st.style.color='';
   try{
    await ensureFreshAuth();
-   const path=`${p.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g,'_')}`;
-   await q(sb.storage.from('course-videos').upload(path,file,{upsert:false,contentType:file.type||'video/mp4'}));
+   st.textContent='⏳ Encrypting video…';
+   const buf=await file.arrayBuffer();
+   const {blob,keyB64}=await TW.encryptVideo(buf);
+   st.textContent='⏳ Uploading video… (bada file ho sakta hai, thoda wait karein)';
+   const path=`${p.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g,'_')}.enc`;
+   await q(sb.storage.from('course-videos').upload(path,blob,{upsert:false,contentType:'application/octet-stream'}));
    const sort=(rows[rows.length-1]?.sort_order??-1)+1;
-   await q(sb.from('course_lessons').insert({product_id:p.id,title:f.title.value.trim(),storage_path:path,sort_order:sort}));
+   await q(sb.from('course_lessons').insert({product_id:p.id,title:f.title.value.trim(),storage_path:path,sort_order:sort,enc_key:keyB64}));
    ok('Lesson uploaded');lessonsSheet(p);
   }catch(err){st.textContent='✗ Upload failed — '+errMsg(err);st.style.color='var(--red)';btn.disabled=false;btn.textContent=old}};
 }

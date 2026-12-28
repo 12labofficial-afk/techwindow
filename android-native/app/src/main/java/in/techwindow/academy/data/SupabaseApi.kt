@@ -353,6 +353,29 @@ object SupabaseApi {
         }
     }
 
+    /** Plain GET of a (possibly encrypted) lesson video's bytes — no auth needed, the signed/
+     *  presigned URL itself is what authorizes the request. */
+    suspend fun fetchBytes(url: String): ByteArray = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(url).build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
+            resp.body?.bytes() ?: ByteArray(0)
+        }
+    }
+
+    /** Reverses the website's TW.encryptVideo(): AES-256-GCM, with a 12-byte IV prefixed to
+     *  the ciphertext (same lockbox scheme, so a lesson uploaded from either side plays on both). */
+    fun decryptVideoBytes(encrypted: ByteArray, keyB64: String): ByteArray {
+        val keyBytes = android.util.Base64.decode(keyB64, android.util.Base64.NO_WRAP)
+        val iv = encrypted.copyOfRange(0, 12)
+        val cipherBytes = encrypted.copyOfRange(12, encrypted.size)
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        val keySpec = javax.crypto.spec.SecretKeySpec(keyBytes, "AES")
+        val gcmSpec = javax.crypto.spec.GCMParameterSpec(128, iv)
+        cipher.init(javax.crypto.Cipher.DECRYPT_MODE, keySpec, gcmSpec)
+        return cipher.doFinal(cipherBytes)
+    }
+
     suspend fun deleteLesson(accessToken: String, lessonId: String, storagePath: String): Unit = withContext(Dispatchers.IO) {
         val req = Request.Builder()
             .url("$SUPABASE_URL/storage/v1/object/course-videos/$storagePath")

@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Teach on Tech Window</title><meta name="theme-color" content="#eaf1fc">
 <meta name="description" content="Become a teacher on Tech Window — upload your own courses and earn on every sale.">
-<link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="theme.css?v=17">
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="theme.css?v=18">
 <link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin>
 <style>
 .tp-wrap{max-width:980px;margin:0 auto;padding:26px 20px 60px}
@@ -56,7 +56,7 @@ h3.sh{color:var(--blue);margin:22px 0 10px;font-size:19px}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=17"></script><script src="seed.js?v=17"></script><script src="tw.js?v=17"></script>
+<script src="config.js?v=18"></script><script src="seed.js?v=18"></script><script src="tw.js?v=18"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
 document.getElementById('yr').textContent=new Date().getFullYear();
@@ -209,10 +209,15 @@ async function lessonsSheet(p){
  const f=$('#lsf'),st=$('#lsSt');
  f.onsubmit=async e=>{e.preventDefault();const file=$('#lsUp').files[0];if(!file){TW.toast('Video file chuniye');return}
   const btn=f.querySelector('button[type=submit]'),old=btn.textContent;btn.disabled=true;btn.textContent='Uploading…';st.textContent='⏳ Uploading…';
-  try{await ensureFreshAuth();const path=`${p.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g,'_')}`;
-   await q(sb.storage.from('course-videos').upload(path,file,{upsert:false,contentType:file.type||'video/mp4'}));
+  try{await ensureFreshAuth();
+   st.textContent='⏳ Encrypting video…';
+   const buf=await file.arrayBuffer();
+   const {blob,keyB64}=await TW.encryptVideo(buf);
+   st.textContent='⏳ Uploading…';
+   const path=`${p.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g,'_')}.enc`;
+   await q(sb.storage.from('course-videos').upload(path,blob,{upsert:false,contentType:'application/octet-stream'}));
    const sort=(rows[rows.length-1]?.sort_order??-1)+1;
-   await q(sb.from('course_lessons').insert({product_id:p.id,title:f.title.value.trim(),storage_path:path,sort_order:sort}));
+   await q(sb.from('course_lessons').insert({product_id:p.id,title:f.title.value.trim(),storage_path:path,sort_order:sort,enc_key:keyB64}));
    TW.toast('Lesson uploaded ✓');lessonsSheet(p);
   }catch(err){st.textContent='✗ '+errMsg(err);btn.disabled=false;btn.textContent=old}};
 }

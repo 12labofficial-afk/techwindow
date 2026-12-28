@@ -60,6 +60,7 @@ data class CourseLesson(
     @SerialName("storage_path") val storagePath: String = "",
     @SerialName("sort_order") val sortOrder: Int = 0,
     @SerialName("storage_provider") val storageProvider: String = "supabase",
+    @SerialName("enc_key") val encKey: String? = null,
 )
 
 @Serializable

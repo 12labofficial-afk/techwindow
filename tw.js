@@ -53,6 +53,31 @@ async function mirrorAvatar(){
   TW._l.forEach(f=>f());
  }catch(e){}
 }
+
+/* Lesson-video "lockbox": a lightweight, homemade AES-GCM layer — not real DRM, but it means
+   the stored file in course-videos/R2 is useless on its own. Downloading the raw bytes (e.g. via
+   the signed URL alone) no longer gets you a playable video; you also need the per-lesson key,
+   which only ever comes down to someone whose own paid order/teacher-ownership passes RLS. It
+   stops link-sharing and "save video" downloaders; it can't stop screen-recording (no browser can). */
+TW.encryptVideo=async(arrayBuffer)=>{
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,arrayBuffer);
+ const raw=await crypto.subtle.exportKey('raw',key);
+ const out=new Uint8Array(12+cipher.byteLength);
+ out.set(iv,0);out.set(new Uint8Array(cipher),12);
+ const keyB64=btoa(String.fromCharCode(...new Uint8Array(raw)));
+ return {blob:new Blob([out],{type:'application/octet-stream'}),keyB64};
+};
+TW.decryptVideo=async(arrayBuffer,keyB64)=>{
+ const raw=Uint8Array.from(atob(keyB64),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+ const bytes=new Uint8Array(arrayBuffer);
+ const iv=bytes.slice(0,12),cipher=bytes.slice(12);
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);
+ return new Blob([plain],{type:'video/mp4'});
+};
+
 TW.ready=(async()=>{
  if(!sb)return;
  try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile();accessBar();mirrorAvatar()}catch(e){}
