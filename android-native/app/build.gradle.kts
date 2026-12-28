@@ -12,8 +12,8 @@ android {
         applicationId = "in.techwindow.academy"
         minSdk = 24
         targetSdk = 34
-        versionCode = 16
-        versionName = "16.0"
+        versionCode = 17
+        versionName = "17.0"
     }
 
     signingConfigs {
