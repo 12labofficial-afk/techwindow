@@ -63,7 +63,7 @@ fun TeacherScreen(onBack: () -> Unit) {
     LaunchedEffect(reloadKey) {
         state = TeacherState.Loading
         try {
-            val token = AuthManager.accessToken(context)
+            val token = AuthManager.ensureFreshToken(context)
             if (token == null) { state = TeacherState.Error("Please sign in first."); return@LaunchedEffect }
             val t = SupabaseApi.myTeacher(token)
             state = when {
@@ -177,7 +177,7 @@ private fun ApplyForm(existing: Teacher?, onSubmitted: () -> Unit) {
                 error = null; submitting = true
                 scope.launch {
                     try {
-                        val token = AuthManager.accessToken(context) ?: throw Exception("Please sign in again")
+                        val token = AuthManager.ensureFreshToken(context) ?: throw Exception("Please sign in again")
                         if (existing != null) {
                             SupabaseApi.resubmitTeacher(token, existing.id, fullName, email, phone, category, experience, portfolio, bio)
                         } else {
@@ -235,7 +235,7 @@ private fun TeacherDashboard(t: Teacher) {
     LaunchedEffect(reloadKey) {
         loading = true
         try {
-            val token = AuthManager.accessToken(context)
+            val token = AuthManager.ensureFreshToken(context)
             if (token != null) {
                 courses = SupabaseApi.teacherCourses(token, t.id)
                 sales = SupabaseApi.teacherSales(token)
@@ -386,7 +386,7 @@ private fun TeacherCourseCard(
                         busy = true
                         scope.launch {
                             try {
-                                val token = AuthManager.accessToken(context)
+                                val token = AuthManager.ensureFreshToken(context)
                                 if (token != null) SupabaseApi.setCourseActive(token, c.id, !c.isActive)
                                 reloadKey()
                             } catch (e: Exception) { } finally { busy = false }
@@ -400,7 +400,7 @@ private fun TeacherCourseCard(
                         busy = true
                         scope.launch {
                             try {
-                                val token = AuthManager.accessToken(context)
+                                val token = AuthManager.ensureFreshToken(context)
                                 if (token != null) SupabaseApi.deleteCourse(token, c.id)
                                 reloadKey()
                             } catch (e: Exception) { } finally { busy = false }
@@ -438,7 +438,7 @@ private fun CourseEditDialog(teacherId: String, existing: Course?, onClose: () -
         uploading = true
         scope.launch {
             try {
-                val token = AuthManager.accessToken(context) ?: throw Exception("Please sign in again")
+                val token = AuthManager.ensureFreshToken(context) ?: throw Exception("Please sign in again")
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw Exception("Could not read file")
                 val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
                 val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "jpg"
@@ -508,7 +508,7 @@ private fun CourseEditDialog(teacherId: String, existing: Course?, onClose: () -
                             error = null; saving = true
                             scope.launch {
                                 try {
-                                    val token = AuthManager.accessToken(context) ?: throw Exception("Please sign in again")
+                                    val token = AuthManager.ensureFreshToken(context) ?: throw Exception("Please sign in again")
                                     val pts = points.split("\n").map { it.trim() }.filter { it.isNotBlank() }
                                     val orig = originalPrice.toIntOrNull() ?: p
                                     if (existing != null) {
@@ -549,7 +549,7 @@ private fun LessonsDialog(course: Course, onClose: () -> Unit) {
     LaunchedEffect(reloadKey) {
         loading = true
         try {
-            val token = AuthManager.accessToken(context)
+            val token = AuthManager.ensureFreshToken(context)
             if (token != null) lessons = SupabaseApi.courseLessons(token, course.id)
         } catch (e: Exception) { }
         loading = false
@@ -561,7 +561,7 @@ private fun LessonsDialog(course: Course, onClose: () -> Unit) {
         uploading = true; error = null
         scope.launch {
             try {
-                val token = AuthManager.accessToken(context) ?: throw Exception("Please sign in again")
+                val token = AuthManager.ensureFreshToken(context) ?: throw Exception("Please sign in again")
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw Exception("Could not read file")
                 val mime = context.contentResolver.getType(uri) ?: "video/mp4"
                 val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "mp4"
@@ -596,7 +596,7 @@ private fun LessonsDialog(course: Course, onClose: () -> Unit) {
                                 TextButton(onClick = {
                                     scope.launch {
                                         try {
-                                            val token = AuthManager.accessToken(context)
+                                            val token = AuthManager.ensureFreshToken(context)
                                             if (token != null) SupabaseApi.deleteLesson(token, l.id, l.storagePath)
                                             reloadKey++
                                         } catch (e: Exception) { }

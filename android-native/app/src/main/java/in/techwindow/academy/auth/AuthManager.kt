@@ -106,6 +106,45 @@ object AuthManager {
         prefs(context).getString("access_token", null)
     }
 
+    /**
+     * Like [accessToken], but always refreshes it first instead of trusting whatever is
+     * cached. accessToken() has no expiry check, so a write made with a stale token after
+     * the app has sat idle can reach the server as an unauthenticated (anon) request —
+     * which still passes PostgREST's auth check but leaves auth.uid() null, so any insert
+     * relying on it (e.g. a teacher application's user_id) fails with a NOT NULL error.
+     * Use this before a write whose correctness depends on auth.uid() resolving to the
+     * signed-in user.
+     */
+    suspend fun ensureFreshToken(context: Context): String? = withContext(Dispatchers.IO) {
+        val refreshToken = prefs(context).getString("refresh_token", null)
+        if (refreshToken.isNullOrBlank()) return@withContext accessToken(context)
+        try {
+            val bodyJson = """{"refresh_token":"$refreshToken"}"""
+            val req = Request.Builder()
+                .url("$SUPABASE_URL/auth/v1/token?grant_type=refresh_token")
+                .header("apikey", SUPABASE_AUTH_ANON_KEY)
+                .post(bodyJson.toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string()
+                if (resp.isSuccessful && !body.isNullOrBlank()) {
+                    val obj = json.parseToJsonElement(body).jsonObject
+                    val newAccess = obj["access_token"]?.jsonPrimitive?.content
+                    val newRefresh = obj["refresh_token"]?.jsonPrimitive?.content
+                    if (newAccess != null) {
+                        prefs(context).edit()
+                            .putString("access_token", newAccess)
+                            .putString("refresh_token", newRefresh ?: refreshToken)
+                            .apply()
+                        return@withContext newAccess
+                    }
+                }
+            }
+        } catch (e: Exception) {
+        }
+        accessToken(context)
+    }
+
     private fun refreshAndLoad(context: Context) {
         val token = prefs(context).getString("access_token", null) ?: return
         loadUser(context, token)
