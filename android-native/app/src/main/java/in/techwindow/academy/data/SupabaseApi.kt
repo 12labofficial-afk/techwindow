@@ -129,7 +129,7 @@ object SupabaseApi {
     /** Needs the signed-in user's own access token — RLS only lets a user read their own rows. */
     suspend fun myOrders(accessToken: String): List<OrderRow> = withContext(Dispatchers.IO) {
         val req = Request.Builder()
-            .url("$SUPABASE_URL/rest/v1/orders?select=id,total,status,created_at,order_items(id,title,price),payments(id,amount,provider,status,created_at,paid_at,txn_ref,razorpay_order_id,razorpay_payment_id)&order=created_at.desc")
+            .url("$SUPABASE_URL/rest/v1/orders?select=id,total,status,created_at,order_items(id,title,price,product_id),payments(id,amount,provider,status,created_at,paid_at,txn_ref,razorpay_order_id,razorpay_payment_id)&order=created_at.desc")
             .addHeader("apikey", SUPABASE_ANON_KEY)
             .addHeader("Authorization", "Bearer $accessToken")
             .build()
@@ -297,6 +297,43 @@ object SupabaseApi {
         val body = """{"product_id":"$productId","title":${jstr(title)},"storage_path":${jstr(storagePath)},"sort_order":$sortOrder}"""
         postJson("course_lessons", accessToken, body)
         Unit
+    }
+
+    /** A short-lived playable link for a lesson video — signed Supabase Storage URL, or an R2
+     *  presigned URL via the course-video Edge Function, depending on where it was uploaded. */
+    suspend fun lessonVideoUrl(accessToken: String, lesson: CourseLesson): String = withContext(Dispatchers.IO) {
+        if (lesson.storageProvider == "r2") {
+            val body = """{"action":"sign","lesson_id":"${lesson.id}"}"""
+            val req = Request.Builder()
+                .url("$SUPABASE_URL/functions/v1/course-video")
+                .addHeader("apikey", SUPABASE_ANON_KEY)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string() ?: "{}"
+                if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "Video load nahi hua (HTTP ${resp.code})")
+                json.parseToJsonElement(raw).jsonObject["url"]?.jsonPrimitive?.contentOrNull
+                    ?: throw RuntimeException("Video load nahi hua")
+            }
+        } else {
+            val body = """{"expiresIn":240}"""
+            val req = Request.Builder()
+                .url("$SUPABASE_URL/storage/v1/object/sign/course-videos/${lesson.storagePath}")
+                .addHeader("apikey", SUPABASE_ANON_KEY)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string() ?: "{}"
+                if (!resp.isSuccessful) throw RuntimeException(errorFrom(raw) ?: "Video load nahi hua (HTTP ${resp.code})")
+                val signedUrl = json.parseToJsonElement(raw).jsonObject["signedURL"]?.jsonPrimitive?.contentOrNull
+                    ?: throw RuntimeException("Video load nahi hua")
+                "$SUPABASE_URL/storage/v1$signedUrl"
+            }
+        }
     }
 
     suspend fun deleteLesson(accessToken: String, lessonId: String, storagePath: String): Unit = withContext(Dispatchers.IO) {

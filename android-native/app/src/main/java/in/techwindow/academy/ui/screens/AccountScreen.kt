@@ -30,6 +30,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import `in`.techwindow.academy.auth.AuthManager
 import `in`.techwindow.academy.auth.AuthUser
+import `in`.techwindow.academy.data.CourseLesson
 import `in`.techwindow.academy.data.OrderRow
 import `in`.techwindow.academy.data.PaymentRow
 import `in`.techwindow.academy.data.SupabaseApi
@@ -38,6 +39,7 @@ import `in`.techwindow.academy.ui.theme.TwBlue
 import `in`.techwindow.academy.ui.theme.TwGreen
 import `in`.techwindow.academy.ui.theme.TwPalette
 import `in`.techwindow.academy.ui.theme.TwRed
+import kotlinx.coroutines.launch
 import `in`.techwindow.academy.ui.theme.TwYellow
 
 @Composable
@@ -120,7 +122,7 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit, onOpenTeacher
     var detailOrder by remember { mutableStateOf<OrderRow?>(null) }
     val context = LocalContext.current
 
-    LaunchedEffect(user.id) {
+    suspend fun loadOrders() {
         loadingOrders = true
         try {
             val token = AuthManager.accessToken(context)
@@ -129,6 +131,21 @@ private fun SignedInAccount(user: AuthUser, onSignOut: () -> Unit, onOpenTeacher
             // leave orders empty; the screen still shows the profile
         }
         loadingOrders = false
+    }
+
+    LaunchedEffect(user.id) { loadOrders() }
+
+    // Orders only loaded once above, so an order the admin marks "paid" while this screen
+    // was already open (e.g. in another tab or on the admin panel) wouldn't show up until
+    // the app restarted. Re-fetch whenever the user comes back to this screen/app.
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) scope.launch { loadOrders() }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     detailOrder?.let { OrderDetailDialog(it, onClose = { detailOrder = null }) }
@@ -327,12 +344,20 @@ private fun OrderDetailDialog(order: OrderRow, onClose: () -> Unit) {
                 HorizontalDivider(color = palette.line)
                 Spacer(Modifier.height(10.dp))
 
+                var lessonsFor by remember { mutableStateOf<Pair<String, String>?>(null) }
                 SectionLabel("COURSES PURCHASED")
                 order.items.forEach { item ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(item.title, color = palette.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Text("₹${item.price.toInt()}", color = palette.ink, fontWeight = FontWeight.Bold)
+                        if (order.status == "paid" && item.productId != null) {
+                            TextButton(onClick = { lessonsFor = item.productId to item.title }) { Text("▶ Watch") }
+                        } else {
+                            Text("₹${item.price.toInt()}", color = palette.ink, fontWeight = FontWeight.Bold)
+                        }
                     }
+                }
+                lessonsFor?.let { (productId, title) ->
+                    LessonsListDialog(productId, title, onClose = { lessonsFor = null })
                 }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = palette.line)
@@ -366,6 +391,70 @@ private fun OrderDetailDialog(order: OrderRow, onClose: () -> Unit) {
                     onClick = onClose, modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = TwBlue), shape = RoundedCornerShape(14.dp)
                 ) { Text("Close", fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
+    val palette = LocalTwPalette.current
+    val context = LocalContext.current
+    var lessons by remember { mutableStateOf<List<CourseLesson>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(productId) {
+        try {
+            val token = AuthManager.ensureFreshToken(context)
+            if (token != null) lessons = SupabaseApi.courseLessons(token, productId)
+        } catch (e: Exception) {
+            error = e.message ?: "Lessons load nahi hue"
+        }
+        loading = false
+    }
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(color = palette.card, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth(0.94f).padding(vertical = 24.dp)) {
+            Column(Modifier.padding(22.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Text(title, fontWeight = FontWeight.Black, color = palette.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = palette.muted) }
+                }
+                Spacer(Modifier.height(10.dp))
+                when {
+                    loading -> Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = TwBlue) }
+                    error != null -> Text(error!!, color = TwRed, style = MaterialTheme.typography.bodySmall)
+                    lessons.isEmpty() -> Text("Teacher ne abhi tak koi video upload nahi kiya.", color = palette.muted, style = MaterialTheme.typography.bodyMedium)
+                    else -> lessons.forEachIndexed { i, lesson ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("${i + 1}. ${lesson.title.ifBlank { "Lesson" }}", color = palette.ink, modifier = Modifier.weight(1f))
+                            val scope = rememberCoroutineScope()
+                            var playing by remember { mutableStateOf(false) }
+                            TextButton(enabled = !playing, onClick = {
+                                playing = true
+                                scope.launch {
+                                    try {
+                                        val token = AuthManager.ensureFreshToken(context)
+                                        if (token != null) {
+                                            val url = SupabaseApi.lessonVideoUrl(token, lesson)
+                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                                            intent.setDataAndType(android.net.Uri.parse(url), "video/mp4")
+                                            context.startActivity(intent)
+                                        }
+                                    } catch (e: Exception) {
+                                        android.widget.Toast.makeText(context, e.message ?: "Video load nahi hua", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                    playing = false
+                                }
+                            }) { Text(if (playing) "Loading…" else "▶ Play") }
+                        }
+                        if (i < lessons.lastIndex) HorizontalDivider(color = palette.line)
+                    }
+                }
             }
         }
     }

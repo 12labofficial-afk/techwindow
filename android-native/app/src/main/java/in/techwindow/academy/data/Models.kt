@@ -59,6 +59,7 @@ data class CourseLesson(
     val title: String = "",
     @SerialName("storage_path") val storagePath: String = "",
     @SerialName("sort_order") val sortOrder: Int = 0,
+    @SerialName("storage_provider") val storageProvider: String = "supabase",
 )
 
 @Serializable
@@ -96,6 +97,7 @@ data class OrderItemRow(
     val id: String,
     val title: String = "",
     val price: Double = 0.0,
+    @SerialName("product_id") val productId: String? = null,
 )
 
 @Serializable
