@@ -28,11 +28,36 @@ async function loadProfile(){
  try{const {data}=await sb.from('profiles').select('*').eq('id',TW.user.id).maybeSingle();
   TW.profile=data||{id:TW.user.id,email:TW.user.email,role:'user',full_name:(TW.user.user_metadata||{}).full_name}}catch(e){TW.profile={id:TW.user.id,email:TW.user.email,role:'user'}}
 }
+/* Google's photo CDN (lh3.googleusercontent.com) gets silently blocked by many ad-blockers /
+   privacy extensions, which is why avatars sometimes show blank. Mirror it into our own public
+   storage once per user, so every page loads the photo from our own domain instead. */
+async function mirrorAvatar(){
+ try{
+  if(!sb||!TW.user||!TW.profile)return;
+  const cur=TW.profile.avatar_url||'';
+  if(!cur||!/googleusercontent\.com/i.test(cur))return;
+  const key='avatar_mirrored_'+TW.user.id;
+  if(ls.get(key))return;
+  const res=await fetch(cur,{referrerPolicy:'no-referrer'});
+  if(!res.ok)return;
+  const blob=await res.blob();
+  const path=TW.user.id+'/photo.jpg';
+  const {error:upErr}=await sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:blob.type||'image/jpeg'});
+  if(upErr)return;
+  const {data:pub}=sb.storage.from('avatars').getPublicUrl(path);
+  const url=pub.publicUrl+'?v='+Date.now();
+  const {error:rpcErr}=await sb.rpc('set_my_avatar',{p_url:url});
+  if(rpcErr)return;
+  TW.profile.avatar_url=url;
+  ls.set(key,true);
+  TW._l.forEach(f=>f());
+ }catch(e){}
+}
 TW.ready=(async()=>{
  if(!sb)return;
- try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile();accessBar()}catch(e){}
+ try{const {data}=await within(sb.auth.getSession(),4000);TW.user=(data.session&&data.session.user)||null;await loadProfile();accessBar();mirrorAvatar()}catch(e){}
  try{const r=sessionStorage.tw_ret;if(r&&TW.user){sessionStorage.removeItem("tw_ret");const u=new URL(r);if(u.origin===location.origin&&u.href.split('#')[0]!==location.href.split('#')[0])location.replace(r)}}catch(e){}
- sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();accessBar();TW._l.forEach(f=>f())},0)});
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(async()=>{TW.user=(s&&s.user)||null;await loadProfile();accessBar();TW._l.forEach(f=>f());mirrorAvatar()},0)});
 })();
 TW.signIn=async()=>{
  if(!sb){TW.toast('Supabase connected nahi hai — config.js me URL & key bharo');return}

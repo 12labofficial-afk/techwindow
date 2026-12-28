@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=13">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=14">
 <style>
 body{padding-bottom:0}
 .topbar{position:sticky;top:0;z-index:55;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -81,7 +81,7 @@ body{padding-bottom:0}
 </style></head><body>
 <div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../config.js?v=13"></script><script src="../seed.js?v=13"></script><script src="../tw.js?v=13"></script>
+<script src="../config.js?v=14"></script><script src="../seed.js?v=14"></script><script src="../tw.js?v=14"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
 const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
@@ -567,9 +567,33 @@ async function users(){
    const h=$('#uhist');if(h)h.innerHTML=o.map(x=>{const py=(x.payments||[])[0]||{};return `<div class="ord"><div class="hd"><b>#${E(x.id.slice(0,8).toUpperCase())} · ${money(x.total)}</b><span class="stt ${x.status}">${x.status}</span></div><small>${new Date(x.created_at).toLocaleString()}${py.provider?' · '+E(py.provider):''}${py.txn_ref?' · ref '+E(py.txn_ref):''}</small><div>${(x.order_items||[]).map(i=>E(i.title)+' ('+money(i.price)+')').join(' · ')}</div></div>`}).join('')||'<div class="empty">No purchases yet</div>'}
   catch(e){const h=$('#uhist');if(h)h.innerHTML='<div class="empty">Could not load history</div>'}
  };
- view(T('Users')+`<small style="color:var(--muted)">${d.length} total</small></div><div class="usearch"><input id="usq" type="search" placeholder="Search name or email…" value="${E(usearch)}" aria-label="Search users"></div><div class="chips">${[['all','All'],['admin','Admins'],['restricted','Restricted'],['banned','Banned']].map(([k,n])=>`<button class="cat ${ufilter===k?'on':''}" data-uf="${k}">${n} (${cnt(k)})</button>`).join('')}</div><div class="rows" id="ulist"></div>`);
+ const fixAvatars=async()=>{
+  const todo=d.filter(u=>u.avatar_url&&/googleusercontent\.com/i.test(u.avatar_url));
+  if(!todo.length){TW.toast('Sab avatars already theek hain ✓');return}
+  const btn=$('#fixAv');if(btn){btn.disabled=true;btn.textContent='Fixing…'}
+  let n=0;
+  for(const u of todo){
+   try{
+    const res=await fetch(u.avatar_url,{referrerPolicy:'no-referrer'});
+    if(!res.ok)continue;
+    const blob=await res.blob();
+    const path=u.id+'/photo.jpg';
+    const {error:upErr}=await sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:blob.type||'image/jpeg'});
+    if(upErr)continue;
+    const {data:pub}=sb.storage.from('avatars').getPublicUrl(path);
+    const url=pub.publicUrl+'?v='+Date.now();
+    const {error:rpcErr}=await sb.rpc('admin_set_avatar',{p_user:u.id,p_url:url});
+    if(rpcErr)continue;
+    u.avatar_url=url;n++;
+   }catch(e){}
+  }
+  TW.toast(`${n}/${todo.length} avatars fix ho gaye ✓`);
+  draw();
+ };
+ view(T('Users')+`<small style="color:var(--muted)">${d.length} total</small> <button class="b" id="fixAv" style="margin-left:8px">🔄 Fix avatars</button></div><div class="usearch"><input id="usq" type="search" placeholder="Search name or email…" value="${E(usearch)}" aria-label="Search users"></div><div class="chips">${[['all','All'],['admin','Admins'],['restricted','Restricted'],['banned','Banned']].map(([k,n])=>`<button class="cat ${ufilter===k?'on':''}" data-uf="${k}">${n} (${cnt(k)})</button>`).join('')}</div><div class="rows" id="ulist"></div>`);
  $('#usq').oninput=e=>{usearch=e.target.value;draw()};
  document.querySelectorAll('[data-uf]').forEach(b=>b.onclick=()=>{ufilter=b.dataset.uf;users()});
+ $('#fixAv').onclick=fixAvatars;
  draw();
 }
 const VIEWS={dash,products,teachers,videos,banners,seminar,orders,chat,testi,settings,users};
