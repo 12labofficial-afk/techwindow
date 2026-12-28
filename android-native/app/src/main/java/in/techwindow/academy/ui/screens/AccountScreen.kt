@@ -397,7 +397,7 @@ private fun OrderDetailDialog(order: OrderRow, onClose: () -> Unit) {
 }
 
 @Composable
-private fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
+fun LessonsListDialog(productId: String, title: String, onClose: () -> Unit) {
     val palette = LocalTwPalette.current
     val context = LocalContext.current
     var lessons by remember { mutableStateOf<List<CourseLesson>>(emptyList()) }

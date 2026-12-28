@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -124,6 +125,22 @@ object SupabaseApi {
         val body = get("site_settings?select=*")
         val rows = json.decodeFromString(ListSerializer(SettingRow.serializer()), body)
         Settings(rows.associate { it.key to (it.value ?: "") })
+    }
+
+    /** product_ids the signed-in user has a paid order for — same check the website uses to show "Watch" vs "Enroll". */
+    suspend fun ownedProductIds(accessToken: String): Set<String> = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/order_items?select=product_id,orders!inner(status)&orders.status=eq.paid")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@withContext emptySet()
+            val body = resp.body?.string() ?: "[]"
+            json.parseToJsonElement(body).jsonArray
+                .mapNotNull { it.jsonObject["product_id"]?.jsonPrimitive?.contentOrNull }
+                .toSet()
+        }
     }
 
     /** Needs the signed-in user's own access token — RLS only lets a user read their own rows. */
