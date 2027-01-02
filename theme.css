@@ -191,12 +191,11 @@ html:before{content:"";position:fixed;z-index:-1;pointer-events:none;top:0;botto
  animation:twGrid 4s linear infinite;will-change:transform}
 @keyframes twGrid{from{transform:translate3d(0,0,0)}to{transform:translate3d(34px,0,0)}}
 @media(prefers-reduced-motion:reduce){html:before{animation:none}}
-/* dark mode: black backdrop, crisp white grid (52px) and soft edge vignette */
+/* dark mode: black backdrop, crisp white grid (34px, same as day mode) and soft edge vignette */
 :root[data-theme="dark"]{--bg:#0a090a}
-html[data-theme="dark"]:before{left:-52px;background-color:#222;background-image:linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px);background-size:52px 52px;animation:twGridDark 6s linear infinite}
+html[data-theme="dark"]:before{background-color:#222;background-image:linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px)}
 html[data-theme="dark"]:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 25%,rgba(5,4,5,.6) 65%,rgba(5,4,5,.93) 100%)}
 html[data-theme="dark"] body:before,html[data-theme="dark"] body:after{display:none}
-@keyframes twGridDark{from{transform:translate3d(0,0,0)}to{transform:translate3d(52px,0,0)}}
 @media(prefers-reduced-motion:reduce){html[data-theme="dark"]:before{animation:none}}
 #twBan{padding:9px 14px;font-size:13px;text-align:center;line-height:1.35;border-bottom:1px solid #f5c2c2;background:#fff1f1;color:#7f1d1d}
 #twBan.restricted{background:#fff8e1;border-color:#f1dfa0;color:#5c4400}
