@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=20">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=21">
 <style>
 body{padding-bottom:0}
 .topbar{position:sticky;top:0;z-index:55;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -553,7 +553,7 @@ function testiForm(t){
 /* ===================== SETTINGS ===================== */
 const FIELDS=[
  ['Homepage',[['hero_badge','Hero badge text'],['hero_title','Hero headline','text','Wrap words in **double stars** to highlight them in red'],['hero_text','Hero description','area']]],
- ['Community stats (animated counters on home page)',[['stats_subs','YouTube Subscribers (number)','number','Type just the number, e.g. 123000 → shows 123K+. Do not type K/Cr yourself.'],['stats_shares','Instagram Followers (number)','number','Type just the number, e.g. 5000 → shows 5K+'],['stats_views','Facebook Page Followers (number)','number','Type just the number, e.g. 8000 → shows 8K+']]],
+ ['Community stats (animated counters on home page)',[['stats_subs','YouTube Subscribers (number)','number','Type just the number, e.g. 123000 → shows 123K+. Do not type K/Cr yourself.'],['stats_shares','Instagram Followers (number)','number','Type just the number, e.g. 5000 → shows 5K+'],['stats_views','Facebook Page Followers (number)','number','Type just the number, e.g. 8000 → shows 8K+'],['stats_telegram','Telegram Members (number)','number','Type just the number, e.g. 2000 → shows 2K+. Card is hidden until a Telegram link is set below (Join our community).']]],
  ['YouTube subscriber counter',[['yt_handle','Channel handle','text','e.g. @TechWindow'],['yt_channel_id','…or Channel ID'],['yt_api_key','YouTube Data API key','text','Restrict this key to your website domain in Google Cloud.']]],
  ['Footer',[['footer_text','Footer text']]]];
 async function settings(){
