@@ -459,8 +459,57 @@ function bannerForm(b){
   try{await q(b.id?sb.from('banners').update(row).eq('id',b.id):sb.from('banners').insert(row));localStorage.removeItem('tw_banners');ok();closeSheet();banners()}catch(err){TW.toast(errMsg(err))}};
 }
 /* ===================== PARTNERS (home-page avatar strip of partner channels that link out) ===================== */
+function parseYtChannelRef(s){
+ s=(s||'').trim();if(!s)return null;
+ let m;
+ if(m=s.match(/youtube\.com\/channel\/(UC[\w-]{10,})/i))return{type:'id',val:m[1]};
+ if(m=s.match(/youtube\.com\/@([\w.-]+)/i))return{type:'handle',val:'@'+m[1]};
+ if(m=s.match(/youtube\.com\/c\/([\w.-]+)/i))return{type:'custom',val:m[1]};
+ if(m=s.match(/youtube\.com\/user\/([\w.-]+)/i))return{type:'user',val:m[1]};
+ if(m=s.match(/youtube\.com\/([\w.-]+)\/?$/i))return{type:'custom',val:m[1]};
+ if(/^UC[\w-]{10,}$/.test(s))return{type:'id',val:s};
+ if(/^@?[\w.-]{2,60}$/.test(s))return{type:'handle',val:s[0]==='@'?s:'@'+s};
+ return null;
+}
+async function fetchYtChannel(ref,apiKey){
+ const base='https://www.googleapis.com/youtube/v3/channels?part=snippet&key='+encodeURIComponent(apiKey);
+ const tries=[];
+ if(ref.type==='id')tries.push('&id='+encodeURIComponent(ref.val));
+ else if(ref.type==='handle')tries.push('&forHandle='+encodeURIComponent(ref.val));
+ else if(ref.type==='user')tries.push('&forUsername='+encodeURIComponent(ref.val));
+ else tries.push('&forHandle='+encodeURIComponent('@'+ref.val),'&forUsername='+encodeURIComponent(ref.val));
+ let item=null;
+ for(const t of tries){const j=await(await fetch(base+t)).json();if(j.error)throw new Error(j.error.message||'YouTube API error');item=j.items&&j.items[0];if(item)break}
+ if(!item){
+  const s=await(await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=1&q='+encodeURIComponent(ref.val)+'&key='+encodeURIComponent(apiKey))).json();
+  if(s.error)throw new Error(s.error.message||'YouTube API error');
+  const sid=s.items&&s.items[0]&&s.items[0].id&&s.items[0].id.channelId;
+  if(sid){const j=await(await fetch(base+'&id='+encodeURIComponent(sid))).json();item=j.items&&j.items[0]}
+ }
+ if(!item)throw new Error('Channel not found');
+ const thumb=item.snippet.thumbnails||{};
+ return{name:item.snippet.title,avatar:(thumb.medium||thumb.default||{}).url,channelUrl:'https://www.youtube.com/channel/'+item.id};
+}
+function watchYtChannel(inp,st,prev,apiKey,onResult){
+ let t,n=0;
+ const run=()=>{clearTimeout(t);const v0=inp.value;t=setTimeout(async()=>{
+  if(inp.value!==v0)return;
+  const id=++n,raw=inp.value.trim();st.className='uhint';
+  if(!raw){st.textContent='';onResult(null);return}
+  if(!apiKey){st.style.color='var(--red)';st.textContent='✗ Set a YouTube Data API key first: Admin → Settings → YouTube subscriber counter';onResult(null);return}
+  const ref=parseYtChannelRef(raw);
+  if(!ref){st.style.color='var(--red)';st.textContent='✗ Could not read a channel from this link';onResult(null);return}
+  st.style.color='';st.textContent='Looking up channel…';
+  try{const info=await fetchYtChannel(ref,apiKey);if(id!==n)return;
+   st.style.color='var(--grn)';st.textContent='✓ '+info.name;
+   if(prev&&info.avatar)prev.style.backgroundImage=`url('${info.avatar.replace(/'/g,"%27")}')`;
+   onResult(info)}
+  catch(err){if(id!==n)return;st.style.color='var(--red)';st.textContent='✗ Channel not found — check the link ('+errMsg(err)+')';onResult(null)}
+ },500)};
+ inp.addEventListener('input',run);if(inp.value.trim())run();
+}
 async function partners(){
- const [d,sv]=await Promise.all([q(sb.from('partner_channels').select('*').order('sort_order').order('created_at')),q(sb.from('site_settings').select('*').in('key',['partners_on','partners_title']))]);
+ const [d,sv]=await Promise.all([q(sb.from('partner_channels').select('*').order('sort_order').order('created_at')),q(sb.from('site_settings').select('*').in('key',['partners_on','partners_title','yt_api_key']))]);
  const v={};sv.forEach(r=>v[r.key]=r.value);const on=v.partners_on!=='0';
  view(T('Partners')+'<button class="b p" id="add">+ Add channel</button></div>'+
   '<div class="panel" style="margin-bottom:14px"><p class="help" style="margin-top:0">A row of partner-channel avatars on the home page — each links out when clicked. Use the switch below to show/hide the whole row anytime, without deleting anything.</p>'+
@@ -468,35 +517,26 @@ async function partners(){
   '<div class="fld"><label>Section title</label><input id="ptrTt" value="'+E(v.partners_title||'Support each other')+'"></div>'+
   '<button class="b p" id="ptrSave">Save</button></div>'+
   '<p class="help">Order = sort number (small first).</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}" style="grid-template-columns:72px 1fr auto"><div class="th" style="width:72px;height:72px;border-radius:50%;overflow:hidden">${p.avatar_url?`<img src="${E(TW.safeUrl(p.avatar_url))}" alt="">`:'<span>👤</span>'}</div><div><h4>${E(p.name||'Channel')}</h4><small>${E(p.link_url||'No link')} · #${p.sort_order}${p.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${p.id}">Edit</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No partner channels yet</b>Add one to show the row.</div>')+'</div>');
- $('#add').onclick=()=>partnerForm();
+ $('#add').onclick=()=>partnerForm(null,v.yt_api_key);
  $('#ptrSave').onclick=async()=>{try{await q(sb.from('site_settings').upsert([{key:'partners_on',value:$('#ptrOn').checked?'1':'0'},{key:'partners_title',value:$('#ptrTt').value.trim()}],{onConflict:'key'}));localStorage.removeItem('tw_settings');ok('Saved')}catch(e){TW.toast(errMsg(e))}};
- document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>partnerForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>partnerForm(d.find(x=>x.id===b.dataset.e),v.yt_api_key));
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this channel?'))return;try{await q(sb.from('partner_channels').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_partners');ok('Deleted');partners()}catch(e){TW.toast(errMsg(e))}});
 }
-function partnerForm(p){
+function partnerForm(p,apiKey){
  p=p||{name:'',avatar_url:'',link_url:'',sort_order:0,is_active:true};
  openSheet(`<h3>${p.id?'Edit channel':'New channel'}<button class="x" id="xx">×</button></h3><form id="ptf"><div class="prev" id="pv" style="background-image:url('${E(TW.safeUrl(p.avatar_url))}');border-radius:50%"></div>
- <div class="fld"><label>Channel / creator name *</label><input name="name" required value="${E(p.name)}"></div>
- <div class="fld"><label>Avatar image URL</label><input name="avatar_url" value="${E(p.avatar_url)}" placeholder="https://…"><small class="uhint" id="imgst"></small></div>
- <div class="fld"><label>…or upload image</label><input type="file" id="up" accept="image/*"></div>
- <div class="fld"><label>Channel link (optional)</label><input name="link_url" value="${E(p.link_url)}" placeholder="https://…"></div>
+ <div class="fld"><label>YouTube channel link *</label><input name="channel_url" required value="${E(p.link_url)}" placeholder="https://youtube.com/@channelname"><small class="uhint" id="chst"></small></div>
+ <p class="help" style="margin:0 0 4px">Name and logo are fetched automatically from YouTube — nothing to type by hand.</p>
  <div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${p.sort_order}"></div>
  <div class="sw"><label><input type="checkbox" name="is_active" ${p.is_active?'checked':''}> Visible</label></div>
  <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
  $('#xx').onclick=$('#cx').onclick=closeSheet;
- const f=$('#ptf');watchImg(f.avatar_url,$('#imgst'),$('#pv'));
- $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const st=$('#imgst'),sb2=f.querySelector('button[type=submit],.btn-y'),old=sb2&&sb2.textContent;
-  if(st){st.className='uhint';st.style.color='';st.textContent='⏳ Uploading image…';st.dataset.ok=''}
-  if(sb2){sb2.disabled=true;sb2.textContent='Uploading…'}
-  try{await ensureFreshAuth();const path='partner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
-  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.avatar_url.value=u;
-  if(st){st.className='uhint';st.style.color='var(--grn)';st.textContent='✓ Image uploaded';st.dataset.ok='1'}
-  if($('#pv'))$('#pv').style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`;ok('Image uploaded')}catch(err){if(st){st.style.color='var(--red)';st.textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
-  finally{if(sb2){sb2.disabled=false;sb2.textContent=old}}};
- f.onsubmit=async e=>{e.preventDefault();const name=f.name.value.trim();if(!name){TW.toast('Enter a channel name');return}
-  const av=f.avatar_url.value.trim();if(av&&!TW.safeUrl(av)){TW.toast('Avatar must be a valid http(s) image link');return}
-  const lk=f.link_url.value.trim();if(lk&&!TW.safeUrl(lk)){TW.toast('Link must be http(s)');return}
-  const row={name,avatar_url:av,link_url:lk,sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+ const f=$('#ptf');
+ let fetched=p.id?{name:p.name,avatar:p.avatar_url,channelUrl:p.link_url}:null;
+ watchYtChannel(f.channel_url,$('#chst'),$('#pv'),apiKey,info=>{fetched=info});
+ f.onsubmit=async e=>{e.preventDefault();
+  if(!fetched){TW.toast('Wait for the channel to be found, or fix the link');return}
+  const row={name:fetched.name,avatar_url:fetched.avatar,link_url:fetched.channelUrl,sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
   try{await q(p.id?sb.from('partner_channels').update(row).eq('id',p.id):sb.from('partner_channels').insert(row));localStorage.removeItem('tw_partners');ok();closeSheet();partners()}catch(err){TW.toast(errMsg(err))}};
 }
 /* ===================== SEMINAR (a single special product: category 'Seminar', hidden from the shop, shown as a big banner on the home page) ===================== */
