@@ -22,8 +22,11 @@
 .ptrs[hidden]{display:none}
 .ptrs{max-width:1440px;margin:26px auto 0;padding:0 20px}
 .ptrs h3{font-size:19px;font-weight:900;color:var(--blue);letter-spacing:-.01em;margin-bottom:14px;text-align:center}
-.ptr-wrap{display:flex;gap:22px;overflow-x:auto;padding:4px 4px 8px;scrollbar-width:none}
-.ptr-wrap::-webkit-scrollbar{display:none}
+.ptr-wrap{overflow:hidden;padding:4px 0 8px}
+.ptr-track{display:flex;gap:22px;width:max-content;will-change:transform}
+.ptr-track.anim{animation:ptrScroll linear infinite}
+.ptr-wrap:hover .ptr-track.anim{animation-play-state:paused}
+@keyframes ptrScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .ptr-item{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:inherit;text-decoration:none}
 .ptr-item img{width:66px;height:66px;border-radius:50%;object-fit:cover;background:#dbe6fb;border:2px solid #fff;box-shadow:0 4px 12px -4px rgba(16,33,63,.3)}
 .ptr-item span{font-size:12px;font-weight:700;color:var(--ink);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -167,7 +170,7 @@
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <section class="ptrs" id="ptrBox" hidden aria-label="Partner channels">
  <h3 id="ptrTitle">Our Student Work</h3>
- <div class="ptr-wrap" id="ptrWrap"></div>
+ <div class="ptr-wrap"><div class="ptr-track" id="ptrWrap"></div></div>
 </section>
 <div class="wrap">
  <div class="sec" hidden><div><small>Testimonials</small><h2>What Our Students Say</h2></div></div><div class="tests" id="tst"></div>
@@ -295,9 +298,16 @@ function renderPartners(list,S){
  if(!on||!list.length){box.hidden=true;return}
  box.hidden=false;
  $('#ptrTitle').textContent=(S&&S.partners_title)||'Our Student Work';
- $('#ptrWrap').innerHTML=list.map(p=>{const av=TW.safeUrl(p.avatar)?`<img src="${E(p.avatar)}" alt="" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E'">`:'<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E" alt="">';
+ const items=list.map(p=>{const av=TW.safeUrl(p.avatar)?`<img src="${E(p.avatar)}" alt="" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E'">`:'<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E" alt="">';
   const body=av+`<span>${E(p.name)}</span>`;
   return p.link?`<a class="ptr-item" href="${E(p.link)}" target="_blank" rel="noopener">${body}</a>`:`<div class="ptr-item">${body}</div>`}).join('');
+ const track=$('#ptrWrap');
+ track.classList.remove('anim');track.style.animationDuration='';
+ track.innerHTML=items+items; // a doubled copy makes the -50% loop seamless
+ requestAnimationFrame(()=>{
+  const half=track.scrollWidth/2;
+  if(half>0){track.style.animationDuration=Math.max(half/45,8)+'s';track.classList.add('anim')}
+ });
 }
 function renderRecTools(list){
  const box=$('#rtBox');if(!box)return;
