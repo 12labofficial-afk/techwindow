@@ -85,7 +85,7 @@ body{padding-bottom:0}
 </style></head><body>
 <div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../config.js?v=20"></script><script src="../seed.js?v=20"></script><script src="../tw.js?v=20"></script>
+<script src="../config.js?v=20"></script><script src="../seed.js?v=20"></script><script src="../tw.js?v=21"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
 const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['partners','🤝','Partners'],['rectools','🔧','Tools'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
@@ -550,15 +550,16 @@ function watchSiteIcon(inp,st,prev,onResult){
 async function rectools(){
  const d=await q(sb.from('recommended_tools').select('*').order('sort_order').order('created_at'));
  view(T('Recommended Tools')+'<button class="b p" id="add">+ Add tool</button></div>'+
-  '<p class="help">A card row under “Ready to start animating?” on the home page — text + its site\'s own logo, link opens in a new tab. Add as many tools as you like with "+ Add tool". Order = sort number (small first).</p><div class="rows">'+(d.map(r=>`<div class="row" style="grid-template-columns:56px 1fr auto"><div class="th" style="width:56px;height:56px;border-radius:14px;overflow:hidden">${r.icon_url?`<img src="${E(TW.safeUrl(r.icon_url))}" alt="">`:'<span>🔧</span>'}</div><div><h4>${E(r.text||'Tool')} <span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;color:#fff;background:${r.is_paid?'var(--red)':'var(--grn)'}">${r.is_paid?'PAID':'FREE'}</span></h4><small>${E(r.link_url||'No link')} · #${r.sort_order}${r.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${r.id}">Edit</button><button class="b d" data-d="${r.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No tools yet</b>Add one to show the row.</div>')+'</div>');
+  '<p class="help">A card row under “Ready to start animating?” on the home page — text + its site\'s own logo, link opens in a new tab. Add as many tools as you like with "+ Add tool". Order = sort number (small first).</p><div class="rows">'+(d.map(r=>`<div class="row" style="grid-template-columns:56px 1fr auto"><div class="th" style="width:56px;height:56px;border-radius:14px;overflow:hidden">${r.icon_url?`<img src="${E(TW.safeUrl(r.icon_url))}" alt="">`:'<span>🔧</span>'}</div><div><h4>${E(r.text||'Tool')} <span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;color:#fff;background:${r.is_paid?'var(--red)':'var(--grn)'}">${r.is_paid?'PAID':'FREE'}</span></h4><small>${E(r.category||'No group')} · ${E(r.link_url||'No link')} · #${r.sort_order}${r.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${r.id}">Edit</button><button class="b d" data-d="${r.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No tools yet</b>Add one to show the row.</div>')+'</div>');
  $('#add').onclick=()=>rectoolForm(null);
  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>rectoolForm(d.find(x=>x.id===b.dataset.e)));
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this tool?'))return;try{await q(sb.from('recommended_tools').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_rectools');ok('Deleted');rectools()}catch(e){TW.toast(errMsg(e))}});
 }
 function rectoolForm(r){
- r=r||{text:'',link_url:'',icon_url:'',sort_order:0,is_active:true,is_paid:false};
+ r=r||{text:'',category:'',link_url:'',icon_url:'',sort_order:0,is_active:true,is_paid:false};
  openSheet(`<h3>${r.id?'Edit tool':'New tool'}<button class="x" id="xx">×</button></h3><form id="rtf"><div class="prev" id="rpv" style="background-image:url('${E(TW.safeUrl(r.icon_url))}');border-radius:14px"></div>
- <div class="fld"><label>Text *</label><input name="text" required value="${E(r.text)}" placeholder="e.g. Best Voice"></div>
+ <div class="fld"><label>Text *</label><input name="text" required value="${E(r.text)}" placeholder="e.g. ElevenLabs"></div>
+ <div class="fld"><label>Group (tools with the same group are shown together)</label><input name="category" list="rtg" value="${E(r.category||'')}" placeholder="e.g. Voice Generation"><datalist id="rtg"><option value="Script Writing"><option value="Voice Generation"><option value="BG, Props & PNG"><option value="Animation"><option value="BGM & SFX"></datalist></div>
  <div class="fld"><label>Link *</label><input name="link_url" required type="url" value="${E(r.link_url)}" placeholder="https://example.com"><small class="uhint" id="icst"></small></div>
  <p class="help" style="margin:0 0 4px">The site's logo is fetched automatically from its link — nothing to upload by hand.</p>
  <div class="fld"><label>Free or paid? (shown to users as a green/red tag)</label><select name="is_paid"><option value="0" ${!r.is_paid?'selected':''}>Free (green)</option><option value="1" ${r.is_paid?'selected':''}>Paid (red)</option></select></div>
@@ -568,9 +569,10 @@ function rectoolForm(r){
  $('#xx').onclick=$('#cx').onclick=closeSheet;
  const f=$('#rtf');
  let icon=r.icon_url||null;
- watchSiteIcon(f.link_url,$('#icst'),$('#rpv'),v=>{icon=v});
+ // a failed lookup keeps the saved logo as long as the link itself has not changed
+ watchSiteIcon(f.link_url,$('#icst'),$('#rpv'),v=>{icon=v||(f.link_url.value.trim()===r.link_url?r.icon_url:null)||null});
  f.onsubmit=async e=>{e.preventDefault();
-  const row={text:f.text.value.trim(),link_url:f.link_url.value.trim(),icon_url:icon,is_paid:f.is_paid.value==='1',sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+  const row={text:f.text.value.trim(),category:f.category.value.trim(),link_url:f.link_url.value.trim(),icon_url:icon,is_paid:f.is_paid.value==='1',sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
   try{await q(r.id?sb.from('recommended_tools').update(row).eq('id',r.id):sb.from('recommended_tools').insert(row));localStorage.removeItem('tw_rectools');ok();closeSheet();rectools()}catch(err){TW.toast(errMsg(err))}};
 }
 /* ===================== SEMINAR (a single special product: category 'Seminar', hidden from the shop, shown as a big banner on the home page) ===================== */
