@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=21">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=22">
 <style>
 body{padding-bottom:0}
 .topbar{position:sticky;top:0;z-index:55;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -471,36 +471,22 @@ function parseYtChannelRef(s){
  if(/^@?[\w.-]{2,60}$/.test(s))return{type:'handle',val:s[0]==='@'?s:'@'+s};
  return null;
 }
-async function fetchYtChannel(ref,apiKey){
- const base='https://www.googleapis.com/youtube/v3/channels?part=snippet&key='+encodeURIComponent(apiKey);
- const tries=[];
- if(ref.type==='id')tries.push('&id='+encodeURIComponent(ref.val));
- else if(ref.type==='handle')tries.push('&forHandle='+encodeURIComponent(ref.val));
- else if(ref.type==='user')tries.push('&forUsername='+encodeURIComponent(ref.val));
- else tries.push('&forHandle='+encodeURIComponent('@'+ref.val),'&forUsername='+encodeURIComponent(ref.val));
- let item=null;
- for(const t of tries){const j=await(await fetch(base+t)).json();if(j.error)throw new Error(j.error.message||'YouTube API error');item=j.items&&j.items[0];if(item)break}
- if(!item){
-  const s=await(await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=1&q='+encodeURIComponent(ref.val)+'&key='+encodeURIComponent(apiKey))).json();
-  if(s.error)throw new Error(s.error.message||'YouTube API error');
-  const sid=s.items&&s.items[0]&&s.items[0].id&&s.items[0].id.channelId;
-  if(sid){const j=await(await fetch(base+'&id='+encodeURIComponent(sid))).json();item=j.items&&j.items[0]}
- }
- if(!item)throw new Error('Channel not found');
- const thumb=item.snippet.thumbnails||{};
- return{name:item.snippet.title,avatar:(thumb.medium||thumb.default||{}).url,channelUrl:'https://www.youtube.com/channel/'+item.id};
+async function fetchYtChannel(ref){
+ const {data,error}=await sb.functions.invoke('yt-channel',{body:{ref}});
+ if(error)throw new Error(errMsg(error));
+ if(data&&data.error)throw new Error(data.error);
+ return data;
 }
-function watchYtChannel(inp,st,prev,apiKey,onResult){
+function watchYtChannel(inp,st,prev,onResult){
  let t,n=0;
  const run=()=>{clearTimeout(t);const v0=inp.value;t=setTimeout(async()=>{
   if(inp.value!==v0)return;
   const id=++n,raw=inp.value.trim();st.className='uhint';
   if(!raw){st.textContent='';onResult(null);return}
-  if(!apiKey){st.style.color='var(--red)';st.textContent='✗ Set a YouTube Data API key first: Admin → Settings → YouTube subscriber counter';onResult(null);return}
   const ref=parseYtChannelRef(raw);
   if(!ref){st.style.color='var(--red)';st.textContent='✗ Could not read a channel from this link';onResult(null);return}
   st.style.color='';st.textContent='Looking up channel…';
-  try{const info=await fetchYtChannel(ref,apiKey);if(id!==n)return;
+  try{const info=await fetchYtChannel(ref);if(id!==n)return;
    st.style.color='var(--grn)';st.textContent='✓ '+info.name;
    if(prev&&info.avatar)prev.style.backgroundImage=`url('${info.avatar.replace(/'/g,"%27")}')`;
    onResult(info)}
@@ -509,7 +495,7 @@ function watchYtChannel(inp,st,prev,apiKey,onResult){
  inp.addEventListener('input',run);if(inp.value.trim())run();
 }
 async function partners(){
- const [d,sv]=await Promise.all([q(sb.from('partner_channels').select('*').order('sort_order').order('created_at')),q(sb.from('site_settings').select('*').in('key',['partners_on','partners_title','yt_api_key']))]);
+ const [d,sv]=await Promise.all([q(sb.from('partner_channels').select('*').order('sort_order').order('created_at')),q(sb.from('site_settings').select('*').in('key',['partners_on','partners_title']))]);
  const v={};sv.forEach(r=>v[r.key]=r.value);const on=v.partners_on!=='0';
  view(T('Partners')+'<button class="b p" id="add">+ Add channel</button></div>'+
   '<div class="panel" style="margin-bottom:14px"><p class="help" style="margin-top:0">A row of partner-channel avatars on the home page — each links out when clicked. Use the switch below to show/hide the whole row anytime, without deleting anything.</p>'+
@@ -517,12 +503,12 @@ async function partners(){
   '<div class="fld"><label>Section title</label><input id="ptrTt" value="'+E(v.partners_title||'Support each other')+'"></div>'+
   '<button class="b p" id="ptrSave">Save</button></div>'+
   '<p class="help">Order = sort number (small first).</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}" style="grid-template-columns:72px 1fr auto"><div class="th" style="width:72px;height:72px;border-radius:50%;overflow:hidden">${p.avatar_url?`<img src="${E(TW.safeUrl(p.avatar_url))}" alt="">`:'<span>👤</span>'}</div><div><h4>${E(p.name||'Channel')}</h4><small>${E(p.link_url||'No link')} · #${p.sort_order}${p.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${p.id}">Edit</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No partner channels yet</b>Add one to show the row.</div>')+'</div>');
- $('#add').onclick=()=>partnerForm(null,v.yt_api_key);
+ $('#add').onclick=()=>partnerForm(null);
  $('#ptrSave').onclick=async()=>{try{await q(sb.from('site_settings').upsert([{key:'partners_on',value:$('#ptrOn').checked?'1':'0'},{key:'partners_title',value:$('#ptrTt').value.trim()}],{onConflict:'key'}));localStorage.removeItem('tw_settings');ok('Saved')}catch(e){TW.toast(errMsg(e))}};
- document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>partnerForm(d.find(x=>x.id===b.dataset.e),v.yt_api_key));
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>partnerForm(d.find(x=>x.id===b.dataset.e)));
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this channel?'))return;try{await q(sb.from('partner_channels').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_partners');ok('Deleted');partners()}catch(e){TW.toast(errMsg(e))}});
 }
-function partnerForm(p,apiKey){
+function partnerForm(p){
  p=p||{name:'',avatar_url:'',link_url:'',sort_order:0,is_active:true};
  openSheet(`<h3>${p.id?'Edit channel':'New channel'}<button class="x" id="xx">×</button></h3><form id="ptf"><div class="prev" id="pv" style="background-image:url('${E(TW.safeUrl(p.avatar_url))}');border-radius:50%"></div>
  <div class="fld"><label>YouTube channel link *</label><input name="channel_url" required value="${E(p.link_url)}" placeholder="https://youtube.com/@channelname"><small class="uhint" id="chst"></small></div>
@@ -533,7 +519,7 @@ function partnerForm(p,apiKey){
  $('#xx').onclick=$('#cx').onclick=closeSheet;
  const f=$('#ptf');
  let fetched=p.id?{name:p.name,avatar:p.avatar_url,channelUrl:p.link_url}:null;
- watchYtChannel(f.channel_url,$('#chst'),$('#pv'),apiKey,info=>{fetched=info});
+ watchYtChannel(f.channel_url,$('#chst'),$('#pv'),info=>{fetched=info});
  f.onsubmit=async e=>{e.preventDefault();
   if(!fetched){TW.toast('Wait for the channel to be found, or fix the link');return}
   const row={name:fetched.name,avatar_url:fetched.avatar,link_url:fetched.channelUrl,sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};

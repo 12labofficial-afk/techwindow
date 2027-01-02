@@ -3,7 +3,7 @@
 <meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=21"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=22"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
@@ -91,7 +91,13 @@
 .lsn-info b{display:block;font-size:14px;line-height:1.3}
 .lsn-info small{color:var(--muted);font-size:12px}
 .lsn-play{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;font-size:13px}
-.lsn-player video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;max-height:60vh;display:block}
+.lpage{position:fixed;inset:0;z-index:120;background:var(--bg);overflow-y:auto}
+.lpage-top{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;z-index:2}
+.lpage-top button{background:none;border:0;color:var(--blue);font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.lpage-top span{color:var(--muted);font-weight:700;font-size:13px}
+.lpage-body{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+.lsn-player{max-width:760px;margin:0 auto}
+.lsn-player video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;max-height:70vh;display:block}
 .lsn-player-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;color:var(--muted);font-size:12.5px}
 .lsn-player-top button{background:none;border:0;color:var(--blue);font-weight:800;font-size:13px;cursor:pointer;padding:0}
 .lsn-title{margin:12px 0 2px;font-size:16px;color:var(--ink);font-weight:800}
@@ -168,6 +174,7 @@
 <aside class="sheet bot" id="pSheet"><div class="sh"><span id="pCat">Course</span><button class="x" data-close>×</button></div><div class="sb pv" id="pBody"></div><div class="sbar" id="pBar"></div></aside>
 <aside class="sheet rt" id="bSheet"><div class="sh">My Orders<button class="x" data-close>×</button></div><div class="sb" id="bBody"></div></aside>
 <aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
+<div class="lpage" id="lpage" hidden><div class="lpage-top"><button type="button" id="lpBack">‹ Back</button><span id="lpCrumb"></span></div><div class="lpage-body" id="lpBody"></div></div>
 <nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><button id="navOrders2"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=20"></script><script src="seed.js?v=20"></script><script src="tw.js?v=20"></script><script src="chat.js?v=20"></script><script src="pwa.js?v=20"></script>
@@ -228,18 +235,32 @@ function renderBanners(list){
  clearInterval(bnrTimer);bnrTimer=null;
  if(!list.length){box.hidden=true;return}
  box.hidden=false;
- if(BIDX>=list.length)BIDX=0;
- const show=i=>{BIDX=i;
-  wrap.querySelector('.bnr-track').style.transform=`translateX(-${i*100}%)`;
-  dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
- const resetTimer=()=>{clearInterval(bnrTimer);if(list.length>1)bnrTimer=setInterval(()=>show((BIDX+1)%list.length),3000)};
- wrap.innerHTML=`<div class="bnr-track">${list.map(b=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}" onerror="this.closest('.bnr-item').style.display='none'">`;
-  return `<div class="bnr-item">${b.link?`<a href="${E(b.link)}" target="_blank" rel="noopener">${img}</a>`:img}</div>`}).join('')}</div>`;
- dots.innerHTML=list.length>1?list.map((b,i)=>`<button type="button" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join(''):'';
- dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{show(+b.dataset.i);resetTimer()});
- wrap.querySelector('.bnr-track').style.transition='none';
- show(BIDX);
- requestAnimationFrame(()=>{wrap.querySelector('.bnr-track').style.transition=''});
+ const total=list.length;
+ if(BIDX>=total)BIDX=0;
+ const itemHtml=b=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}" onerror="this.closest('.bnr-item').style.display='none'">`;
+  return `<div class="bnr-item">${b.link?`<a href="${E(b.link)}" target="_blank" rel="noopener">${img}</a>`:img}</div>`};
+ // A clone of slide 1 is appended after the last slide, so the auto-rotate can keep sliding the
+ // same direction (left -> right) past the last banner, then snap back to the real slide 1 with
+ // no transition — instead of reversing direction to "rewind" back to the start.
+ wrap.innerHTML=`<div class="bnr-track">${list.map(itemHtml).join('')}${total>1?itemHtml(list[0]):''}</div>`;
+ dots.innerHTML=total>1?list.map((b,i)=>`<button type="button" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join(''):'';
+ const track=wrap.querySelector('.bnr-track');
+ const updDots=i=>dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===(i%total)));
+ let pos=BIDX,snapListener=null;
+ const clearSnap=()=>{if(snapListener){track.removeEventListener('transitionend',snapListener);snapListener=null}};
+ const setPos=(i,animate)=>{if(!animate)track.style.transition='none';track.style.transform=`translateX(-${i*100}%)`;updDots(i);if(!animate)requestAnimationFrame(()=>{track.style.transition=''})};
+ const goto=(i,animate)=>{clearSnap();pos=i;BIDX=i%total;setPos(i,animate)};
+ const advance=()=>{
+  if(total<=1)return;
+  if(pos>=total-1){
+   clearSnap();pos=total;BIDX=0;setPos(total,true);
+   snapListener=e=>{if(e.target===track&&e.propertyName==='transform'){clearSnap();pos=0;setPos(0,false)}};
+   track.addEventListener('transitionend',snapListener);
+  }else goto(pos+1,true);
+ };
+ const resetTimer=()=>{clearInterval(bnrTimer);if(total>1)bnrTimer=setInterval(advance,3000)};
+ dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{goto(+b.dataset.i,true);resetTimer()});
+ goto(pos,false);
  resetTimer();
 }
 function renderSettings(S){
@@ -379,28 +400,33 @@ async function orders(){
   $('#bBody').querySelectorAll('[data-lessons]').forEach(b=>b.onclick=()=>watchLessons(b.dataset.lessons,b.dataset.title));
  }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load orders</b>'+E(e.message||'')+'</div>'}
 }
+function openLpage(){closeAll();$('#lpage').hidden=false;document.documentElement.style.overflow='hidden'}
+function closeLpage(){$('#lpage').hidden=true;document.documentElement.style.overflow=''}
 let LESSON_CTX={pid:null,title:'',lessons:[]};
 async function watchLessons(pid,title){
  LESSON_CTX={pid,title,lessons:[]};
- $('#bBody').innerHTML='<div class="empty">Loading…</div>';
+ openLpage();
+ $('#lpCrumb').textContent=title;
+ $('#lpBack').onclick=closeLpage;
+ $('#lpBody').innerHTML='<div class="empty">Loading…</div>';
  try{
   const {data:lessons,error}=await TW.sb.from('course_lessons').select('*').eq('product_id',pid).order('sort_order');
   if(error)throw error;
   LESSON_CTX.lessons=lessons;
   const prod=P.find(x=>x.id===pid);
-  $('#bBody').innerHTML=
+  $('#lpBody').innerHTML=
    `<div class="lsn-head">${prod&&prod.img?`<div class="bn-img" style="background-image:url('${E(prod.img)}')"></div>`:''}<div><h3>${E(title)}</h3><small>${lessons.length} lesson${lessons.length===1?'':'s'}</small></div></div>`+
-   (lessons.length?lessons.map((l,i)=>`<div class="lsn-row" data-i="${i}"><div class="lsn-num">${i+1}</div><div class="lsn-info"><b>${E(l.title||'Lesson '+(i+1))}</b><small>Video lesson</small></div><div class="lsn-play">▶</div></div>`).join(''):'<div class="empty"><b>No lessons yet</b>Teacher ne abhi tak koi video upload nahi kiya.</div>')
-   +'<button class="btn-y" id="backOrders" style="margin-top:14px;width:100%;justify-content:center">‹ Back to Orders</button>';
-  $('#backOrders').onclick=orders;
-  $('#bBody').querySelectorAll('.lsn-row').forEach(r=>r.onclick=()=>playLesson(+r.dataset.i));
- }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load lessons</b>'+E(e.message||'')+'</div>'}
+   (lessons.length?lessons.map((l,i)=>`<div class="lsn-row" data-i="${i}"><div class="lsn-num">${i+1}</div><div class="lsn-info"><b>${E(l.title||'Lesson '+(i+1))}</b><small>Video lesson</small></div><div class="lsn-play">▶</div></div>`).join(''):'<div class="empty"><b>No lessons yet</b>Teacher ne abhi tak koi video upload nahi kiya.</div>');
+  $('#lpBody').querySelectorAll('.lsn-row').forEach(r=>r.onclick=()=>playLesson(+r.dataset.i));
+ }catch(e){$('#lpBody').innerHTML='<div class="empty"><b>Could not load lessons</b>'+E(e.message||'')+'</div>'}
 }
 let LESSON_OBJURL=null;
 async function playLesson(idx){
  const l=LESSON_CTX.lessons[idx];if(!l)return;
  if(LESSON_OBJURL){URL.revokeObjectURL(LESSON_OBJURL);LESSON_OBJURL=null}
- $('#bBody').innerHTML='<div class="empty">Loading video…</div>';
+ $('#lpCrumb').textContent=LESSON_CTX.title;
+ $('#lpBack').onclick=()=>watchLessons(LESSON_CTX.pid,LESSON_CTX.title);
+ $('#lpBody').innerHTML='<div class="empty">Loading video…</div>';
  try{
   let url;
   if(l.storage_provider==='r2'){
@@ -411,20 +437,19 @@ async function playLesson(idx){
    if(error)throw error;url=data.signedUrl;
   }
   if(l.enc_key){
-   $('#bBody').innerHTML='<div class="empty">Decrypting video…</div>';
+   $('#lpBody').innerHTML='<div class="empty">Decrypting video…</div>';
    const buf=await (await fetch(url)).arrayBuffer();
    const blob=await TW.decryptVideo(buf,l.enc_key);
    url=LESSON_OBJURL=URL.createObjectURL(blob);
   }
   const n=LESSON_CTX.lessons.length;
-  $('#bBody').innerHTML=`<div class="lsn-player">
-   <div class="lsn-player-top"><button type="button" id="backLessons">‹ Back to lessons</button><span>Lesson ${idx+1} of ${n}</span></div>
+  $('#lpCrumb').textContent=`Lesson ${idx+1} of ${n}`;
+  $('#lpBody').innerHTML=`<div class="lsn-player">
    <video src="${E(url)}" controls autoplay playsinline controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture oncontextmenu="return false"></video>
    <div class="lsn-title">${E(l.title||'Lesson '+(idx+1))}</div>
    <div class="lsn-sub">${E(LESSON_CTX.title)} — is course ka video sirf stream hota hai, download nahi ho sakta, link kuch der mein expire ho jaata hai.</div>
    <div class="lsn-nav">${idx>0?'<button type="button" class="btn-o" id="prevLsn">‹ Previous</button>':''}${idx<n-1?'<button type="button" class="btn-y" id="nextLsn">Next ›</button>':''}</div>
   </div>`;
-  $('#backLessons').onclick=()=>watchLessons(LESSON_CTX.pid,LESSON_CTX.title);
   const pv=$('#prevLsn');if(pv)pv.onclick=()=>playLesson(idx-1);
   const nx=$('#nextLsn');if(nx)nx.onclick=()=>playLesson(idx+1);
  }catch(e){TW.toast(e.message||'Video load nahi hua');watchLessons(LESSON_CTX.pid,LESSON_CTX.title)}
@@ -433,7 +458,7 @@ async function refreshOwned(){BUY.owned=await TW.ownedIds();renderProducts()}
 TW.onChange(refreshOwned);
 document.addEventListener('click',async e=>{const t=e.target;let el;
  if(el=t.closest('[data-buy]')){e.stopPropagation();closeAll();return checkout([el.dataset.buy])}
- if(el=t.closest('[data-lessons]')){e.stopPropagation();closeAll();open('#bSheet');return watchLessons(el.dataset.lessons,el.dataset.title)}
+ if(el=t.closest('[data-lessons]')){e.stopPropagation();return watchLessons(el.dataset.lessons,el.dataset.title)}
  if(el=t.closest('[data-pay]')){closeAll();return payNow(el.dataset.pay)}
  if(el=t.closest('[data-rzp]')){el.disabled=true;await payNow(el.dataset.rzp);return}
  if(t.closest('[data-close]')||t.id==='ov')return closeAll();
