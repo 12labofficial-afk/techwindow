@@ -500,7 +500,7 @@ async function partners(){
  view(T('Partners')+'<button class="b p" id="add">+ Add channel</button></div>'+
   '<div class="panel" style="margin-bottom:14px"><p class="help" style="margin-top:0">A row of partner-channel avatars on the home page — each links out when clicked. Use the switch below to show/hide the whole row anytime, without deleting anything.</p>'+
   '<div class="sw"><label><input type="checkbox" id="ptrOn" '+(on?'checked':'')+'> Show the partners row on the website</label></div>'+
-  '<div class="fld"><label>Section title</label><input id="ptrTt" value="'+E(v.partners_title||'Support each other')+'"></div>'+
+  '<div class="fld"><label>Section title</label><input id="ptrTt" value="'+E(v.partners_title||'Our Student Work')+'"></div>'+
   '<button class="b p" id="ptrSave">Save</button></div>'+
   '<p class="help">Order = sort number (small first).</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}" style="grid-template-columns:72px 1fr auto"><div class="th" style="width:72px;height:72px;border-radius:50%;overflow:hidden">${p.avatar_url?`<img src="${E(TW.safeUrl(p.avatar_url))}" alt="">`:'<span>👤</span>'}</div><div><h4>${E(p.name||'Channel')}</h4><small>${E(p.link_url||'No link')} · #${p.sort_order}${p.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${p.id}">Edit</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No partner channels yet</b>Add one to show the row.</div>')+'</div>');
  $('#add').onclick=()=>partnerForm(null);

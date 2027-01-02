@@ -163,7 +163,7 @@
  </div></section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
 <section class="ptrs" id="ptrBox" hidden aria-label="Partner channels">
- <h3 id="ptrTitle">Support each other</h3>
+ <h3 id="ptrTitle">Our Student Work</h3>
  <div class="ptr-wrap" id="ptrWrap"></div>
 </section>
 <div class="wrap">
@@ -291,7 +291,7 @@ function renderPartners(list,S){
  const on=(S&&S.partners_on)!=='0';
  if(!on||!list.length){box.hidden=true;return}
  box.hidden=false;
- $('#ptrTitle').textContent=(S&&S.partners_title)||'Support each other';
+ $('#ptrTitle').textContent=(S&&S.partners_title)||'Our Student Work';
  $('#ptrWrap').innerHTML=list.map(p=>{const av=TW.safeUrl(p.avatar)?`<img src="${E(p.avatar)}" alt="" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E'">`:'<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E" alt="">';
   const body=av+`<span>${E(p.name)}</span>`;
   return p.link?`<a class="ptr-item" href="${E(p.link)}" target="_blank" rel="noopener">${body}</a>`:`<div class="ptr-item">${body}</div>`}).join('');
