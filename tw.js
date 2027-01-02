@@ -29,26 +29,22 @@ async function loadProfile(){
   TW.profile=data||{id:TW.user.id,email:TW.user.email,role:'user',full_name:(TW.user.user_metadata||{}).full_name}}catch(e){TW.profile={id:TW.user.id,email:TW.user.email,role:'user'}}
 }
 /* Google's photo CDN (lh3.googleusercontent.com) gets silently blocked by many ad-blockers /
-   privacy extensions, which is why avatars sometimes show blank. Mirror it into our own public
-   storage once per user, so every page loads the photo from our own domain instead. */
+   privacy extensions, which is why avatars sometimes show blank. A client-side fetch can't fix
+   this reliably — the same blocker that hides the <img> also blocks that fetch() in the visitor's
+   own browser. So this calls a server-side edge function ("mirror-avatar") that downloads the
+   Google photo itself and re-uploads it into our own public storage, once per user. */
 async function mirrorAvatar(){
  try{
   if(!sb||!TW.user||!TW.profile)return;
   const cur=TW.profile.avatar_url||'';
-  if(!cur||!/googleusercontent\.com/i.test(cur))return;
+  if(cur&&!/googleusercontent\.com/i.test(cur))return; // already mirrored, or no photo at all
   const key='avatar_mirrored_'+TW.user.id;
   if(ls.get(key))return;
-  const res=await fetch(cur,{referrerPolicy:'no-referrer'});
-  if(!res.ok)return;
-  const blob=await res.blob();
-  const path=TW.user.id+'/photo.jpg';
-  const {error:upErr}=await sb.storage.from('avatars').upload(path,blob,{upsert:true,contentType:blob.type||'image/jpeg'});
-  if(upErr)return;
-  const {data:pub}=sb.storage.from('avatars').getPublicUrl(path);
-  const url=pub.publicUrl+'?v='+Date.now();
-  const {error:rpcErr}=await sb.rpc('set_my_avatar',{p_url:url});
-  if(rpcErr)return;
-  TW.profile.avatar_url=url;
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return;
+  const {data,error}=await sb.functions.invoke('mirror-avatar',{});
+  if(error||!data||data.error||!data.avatar)return;
+  TW.profile.avatar_url=data.avatar;
   ls.set(key,true);
   TW._l.forEach(f=>f());
  }catch(e){}
