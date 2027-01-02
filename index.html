@@ -1,9 +1,9 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>(function(){try{var t=localStorage.getItem("tw_theme")||"system";if(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.setAttribute("data-theme","dark")}catch(e){}})()</script>
 <title>Tech Window — The Animation Zone</title><meta name="theme-color" content="#eaf1fc">
 <meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=22"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=23"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
@@ -17,7 +17,7 @@
 .morevid{max-width:1440px;margin:26px auto 0;padding:0 20px}
 .morevid h3{font-size:19px;font-weight:900;color:var(--blue);letter-spacing:-.01em;margin-bottom:12px;max-width:720px;margin-left:auto;margin-right:auto}
 .mv-wrap{max-width:720px;margin:0 auto}
-.mv-wrap .vid{border-radius:22px;overflow:hidden;border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line);background:#000;aspect-ratio:16/9}
+.mv-wrap .vid{border-radius:22px;overflow:hidden;border:2px solid var(--line);box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line);background:#000;aspect-ratio:16/9}
 .mv-wrap iframe{width:100%;height:100%;border:0}
 .ptrs[hidden]{display:none}
 .ptrs{max-width:1440px;margin:26px auto 0;padding:0 20px}
@@ -28,7 +28,7 @@
 .ptr-wrap:hover .ptr-track.anim{animation-play-state:paused}
 @keyframes ptrScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .ptr-item{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:inherit;text-decoration:none}
-.ptr-item img{width:66px;height:66px;border-radius:50%;object-fit:cover;background:#dbe6fb;border:2px solid #fff;box-shadow:0 4px 12px -4px rgba(16,33,63,.3)}
+.ptr-item img{width:66px;height:66px;border-radius:50%;object-fit:cover;background:var(--chip);border:2px solid var(--line);box-shadow:0 4px 12px -4px rgba(16,33,63,.3)}
 .ptr-item span{font-size:12px;font-weight:700;color:var(--ink);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rtools[hidden]{display:none}
 .rtools{padding:8px 0 30px}
@@ -36,7 +36,7 @@
 .rt-list{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:980px;margin:0 auto}
 .rt-card{display:flex;align-items:center;gap:11px;flex:0 0 auto;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 18px;box-shadow:0 6px 16px -8px rgba(16,33,63,.25);transition:.15s}
 .rt-card:hover{transform:translateY(-3px);border-color:var(--blue2);box-shadow:0 10px 22px -8px rgba(37,99,235,.35)}
-.rt-icon{width:38px;height:38px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:#eef2f9}
+.rt-icon{width:38px;height:38px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--chip)}
 .rt-info{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
 .rt-text{color:var(--blue2);font-weight:800;font-size:15px;letter-spacing:-.01em}
 .rt-link{color:var(--muted);font-weight:600;font-size:12px}
@@ -45,7 +45,7 @@
 .rt-tag.paid{background:#dc2626}
 .rt-card:hover .rt-text{color:var(--blue)}
 .banners{max-width:1440px;margin:26px auto 0;padding:0 20px}
-.bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:#eef2f9}
+.bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:var(--chip)}
 .bnr-track{display:flex;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,0,.2,1)}
 .bnr-item{flex:0 0 100%;width:100%;height:100%}
 .bnr-item img,.bnr-item a{display:block;width:100%;height:100%}
@@ -55,11 +55,11 @@
 .bnr-dots button.on{background:var(--blue);width:22px;border-radius:5px}
 .bigtitle{font-size:clamp(28px,4.4vw,46px);font-weight:900;letter-spacing:-.03em;line-height:1.05;color:var(--blue)}.bigtitle em{font-style:normal;color:var(--red)}
 .lead{color:var(--muted);font-weight:600}
-.cta2{margin:60px auto 0;max-width:1400px;padding:40px 24px;text-align:center;border-radius:28px;background:var(--card);border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
+.cta2{margin:60px auto 0;max-width:1400px;padding:40px 24px;text-align:center;border-radius:28px;background:var(--card);border:2px solid var(--line);box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
 .cta2 h2{font-size:30px;color:var(--blue);letter-spacing:-.02em}.cta2 p{color:var(--muted);margin:8px 0 18px}
-.btn-w{background:#fff;border-color:var(--line);box-shadow:0 4px 0 #cdd9ef}
+.btn-w{background:var(--surface);border-color:var(--line);box-shadow:0 4px 0 #cdd9ef}
 .subs{max-width:1440px;margin:18px auto 0;padding:0 20px}
-.subs .in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:2px solid #fff;border-radius:28px;padding:16px 22px;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
+.subs .in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:16px 22px;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
 .subs .yt{width:54px;height:38px;border-radius:11px;background:linear-gradient(#ef4444,#c81e1e);display:grid;place-items:center;box-shadow:0 4px 10px -2px rgba(220,38,38,.6)}
 .subs .yt:after{content:"";border-left:14px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}
 .subs .num{font-size:34px;font-weight:900;letter-spacing:-.03em;color:var(--blue);line-height:1}
@@ -67,7 +67,7 @@
 .live[hidden],.subs[hidden]{display:none}
 .sem[hidden]{display:none}
 .sem{max-width:1440px;margin:22px auto 0;padding:0 20px}
-.sem .semCard{display:grid;grid-template-columns:1.1fr 1fr;border-radius:28px;overflow:hidden;background:var(--card);border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
+.sem .semCard{display:grid;grid-template-columns:1.1fr 1fr;border-radius:28px;overflow:hidden;background:var(--card);border:2px solid var(--line);box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line)}
 .sem .semImg{background:linear-gradient(135deg,#8ec5ff,#cfe9ff);background-size:cover;background-position:center;min-height:220px}
 .sem .semBody{padding:28px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-width:0}
 .sem .semBody h2{font-size:clamp(22px,3vw,30px);color:var(--blue);letter-spacing:-.02em;margin:0}
@@ -82,26 +82,26 @@
 @media(max-width:820px){.hero{padding:0 14px}.cta2{margin:50px 14px 0}}
 /* course detail / orders sheets (buy flow, moved here from the removed Store page) */
 .ov{position:fixed;inset:0;background:rgba(16,33,63,.45);backdrop-filter:blur(3px);z-index:90;opacity:0;pointer-events:none;transition:.25s}.ov.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;z-index:100;background:#f5f8ff;transition:transform .3s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(16,33,63,.3)}
+.sheet{position:fixed;z-index:100;background:var(--bg);transition:transform .3s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(16,33,63,.3)}
 .sheet.bot{left:0;right:0;bottom:0;height:92dvh;max-width:820px;margin:auto;border-radius:28px 28px 0 0;transform:translateY(105%)}
 .sheet.rt{top:0;right:0;bottom:0;width:min(430px,100%);transform:translateX(105%);border-radius:24px 0 0 24px}.sheet.on{transform:none}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line);font-weight:900;font-size:18px;color:var(--blue)}
-.x{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:20px;line-height:1}
+.x{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;line-height:1}
 .sb{flex:1;overflow-y:auto;padding:16px 18px}
 .pv .bn-img{aspect-ratio:16/9;flex:none;min-height:0;border-radius:20px;margin-bottom:14px}
 .pv h2{font-size:24px;color:var(--blue);letter-spacing:-.02em;margin:10px 0}.pv .ck{margin:12px 0}.pv .buy{margin:14px 0}.pv p{color:var(--muted)}
-.sbar{display:flex;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.sbar{display:flex;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
 .sbar .btn-y{flex:1;justify-content:center;height:48px}
 .ci{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
 .ci .bn-img{flex:0 0 96px;min-height:64px;align-self:auto;aspect-ratio:16/10}.ci .i{flex:1;min-width:0}.ci h4{font-size:14px;line-height:1.3}.ci b{color:var(--blue)}
 .tot{display:flex;justify-content:space-between;font-weight:900;font-size:19px;padding:10px 18px 0}
-.btn-o{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 18px;border-radius:999px;background:#fff;color:var(--blue);font-weight:800;font-size:14px;border:1px solid var(--line);transition:.12s}
+.btn-o{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 18px;border-radius:999px;background:var(--surface);color:var(--blue);font-weight:800;font-size:14px;border:1px solid var(--line);transition:.12s}
 .btn-o:hover{border-color:var(--blue2)}
 .lsn-head{display:flex;gap:12px;align-items:center;margin-bottom:16px}
 .lsn-head .bn-img{width:92px;height:62px;flex:none;border-radius:14px;background-size:cover;background-position:center;background-color:var(--card)}
 .lsn-head h3{font-size:17px;color:var(--blue);letter-spacing:-.01em;line-height:1.25}
 .lsn-head small{color:var(--muted);font-weight:700}
-.lsn-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--line);background:#fff;margin-bottom:10px;cursor:pointer;transition:.15s}
+.lsn-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin-bottom:10px;cursor:pointer;transition:.15s}
 .lsn-row:hover{border-color:var(--blue2);box-shadow:0 4px 14px -6px rgba(37,99,235,.35)}
 .lsn-num{width:32px;height:32px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:13px;color:var(--blue);flex:none}
 .lsn-info{flex:1;min-width:0}
@@ -132,6 +132,7 @@
 <header class="hdr"><a class="logo" href="index.html"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Academy</i></div></a>
  <nav><a href="index.html">Home</a><a href="#courses">Courses</a><a href="#" id="navOrders">My Orders</a><a href="collaborate.html">Collaborate</a><a href="teacher.html">Teach with us</a></nav><div class="sp"></div>
  <div class="hdr-soc" id="hdrSoc"></div>
+ <button class="theme-btn" id="themeBtn" aria-label="Appearance" title="Appearance"><span id="themeIcon"></span></button>
  <button class="login" id="authBtn">Login with Google</button></header>
 <section class="hero">
  <div class="bn"><span class="lbl y" id="hBadge">The Animation Zone</span>

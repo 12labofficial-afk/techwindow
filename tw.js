@@ -15,6 +15,28 @@ TW.safeUrl=u=>/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():'';
 const within=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 TW.toast=t=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(TW.toast.t);TW.toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 
+/* ---------- appearance (Light / Dark / Use device setting) — same 3 modes as the Android app's
+   Settings tab; persisted in localStorage, applied on every page via the same tiny script each
+   page's <head> runs before anything paints, so there is no flash of the wrong theme. ---------- */
+const THEME_KEY='tw_theme',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
+TW.theme={
+ get:()=>{try{return localStorage.getItem(THEME_KEY)||'system'}catch(e){return 'system'}},
+ effective:m=>(m||TW.theme.get())==='dark'||((m||TW.theme.get())==='system'&&mq&&mq.matches)?'dark':'light',
+ apply:()=>{document.documentElement.setAttribute('data-theme',TW.theme.effective());TW._themeIcon&&TW._themeIcon()},
+ set:m=>{try{localStorage.setItem(THEME_KEY,m)}catch(e){}TW.theme.apply()}
+};
+mq&&mq.addEventListener&&mq.addEventListener('change',()=>{if(TW.theme.get()==='system')TW.theme.apply()});
+TW.themeMenu=()=>{
+ const cur=TW.theme.get();
+ const row=(m,icon,label)=>`<button type="button" class="mi theme-row${cur===m?' on':''}" data-m="${m}">${icon}<span>${label}</span>${cur===m?'<b>✓</b>':''}</button>`;
+ const sun='<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g></svg>';
+ const moon='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
+ const dev='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 19h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+ const o=modal('<button class="x mdl-x" data-x aria-label="Close">×</button><h3 style="margin-bottom:14px">Appearance</h3>'
+  +row('light',sun,'Light mode')+row('dark',moon,'Dark mode')+row('system',dev,'Use device setting'));
+ o.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{TW.theme.set(b.dataset.m);closeModal()});
+};
+
 /* ---------- auth (Google only) ---------- */
 function accessBar(){
  const a=TW.profile&&TW.profile.access;let b=document.getElementById('twBan');
@@ -214,6 +236,11 @@ TW.mountAuth=btn=>{
  btn.onclick=()=>TW.accountMenu();paint();TW.ready.then(paint);TW.onChange(paint)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 document.addEventListener('DOMContentLoaded',()=>{
+ const tb=document.getElementById('themeBtn');
+ if(tb){
+  TW._themeIcon=()=>{document.getElementById('themeIcon').textContent=TW.theme.effective()==='dark'?'🌙':'☀️'};
+  TW._themeIcon();tb.onclick=()=>TW.themeMenu();
+ }
  TW.mountAuth(document.getElementById('authBtn'));
  document.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();TW.accountMenu()}));
 });
