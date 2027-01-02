@@ -78,6 +78,26 @@
 .ci{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
 .ci .bn-img{flex:0 0 96px;min-height:64px;align-self:auto;aspect-ratio:16/10}.ci .i{flex:1;min-width:0}.ci h4{font-size:14px;line-height:1.3}.ci b{color:var(--blue)}
 .tot{display:flex;justify-content:space-between;font-weight:900;font-size:19px;padding:10px 18px 0}
+.btn-o{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 18px;border-radius:999px;background:#fff;color:var(--blue);font-weight:800;font-size:14px;border:1px solid var(--line);transition:.12s}
+.btn-o:hover{border-color:var(--blue2)}
+.lsn-head{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.lsn-head .bn-img{width:92px;height:62px;flex:none;border-radius:14px;background-size:cover;background-position:center;background-color:var(--card)}
+.lsn-head h3{font-size:17px;color:var(--blue);letter-spacing:-.01em;line-height:1.25}
+.lsn-head small{color:var(--muted);font-weight:700}
+.lsn-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--line);background:#fff;margin-bottom:10px;cursor:pointer;transition:.15s}
+.lsn-row:hover{border-color:var(--blue2);box-shadow:0 4px 14px -6px rgba(37,99,235,.35)}
+.lsn-num{width:32px;height:32px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:13px;color:var(--blue);flex:none}
+.lsn-info{flex:1;min-width:0}
+.lsn-info b{display:block;font-size:14px;line-height:1.3}
+.lsn-info small{color:var(--muted);font-size:12px}
+.lsn-play{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;font-size:13px}
+.lsn-player video{width:100%;border-radius:16px;background:#000;aspect-ratio:16/9;max-height:60vh;display:block}
+.lsn-player-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;color:var(--muted);font-size:12.5px}
+.lsn-player-top button{background:none;border:0;color:var(--blue);font-weight:800;font-size:13px;cursor:pointer;padding:0}
+.lsn-title{margin:12px 0 2px;font-size:16px;color:var(--ink);font-weight:800}
+.lsn-sub{color:var(--muted);font-size:12.5px;margin-bottom:14px;line-height:1.4}
+.lsn-nav{display:flex;gap:10px}
+.lsn-nav .btn-y,.lsn-nav .btn-o{flex:1}
 .btn-apk{display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 16px 0 14px;border-radius:12px;background:#0f1a2e;color:#fff;border:1px solid #1f2d47;box-shadow:0 6px 14px -4px rgba(15,26,46,.5);transition:.12s}
 .btn-apk:hover{transform:translateY(-1px)}.btn-apk:active{transform:translateY(1px)}
 .btn-apk svg{width:24px;height:24px;flex:none}
@@ -359,40 +379,54 @@ async function orders(){
   $('#bBody').querySelectorAll('[data-lessons]').forEach(b=>b.onclick=()=>watchLessons(b.dataset.lessons,b.dataset.title));
  }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load orders</b>'+E(e.message||'')+'</div>'}
 }
-let LESSON_CTX={pid:null,title:''};
+let LESSON_CTX={pid:null,title:'',lessons:[]};
 async function watchLessons(pid,title){
- LESSON_CTX={pid,title};
+ LESSON_CTX={pid,title,lessons:[]};
  $('#bBody').innerHTML='<div class="empty">Loading…</div>';
  try{
   const {data:lessons,error}=await TW.sb.from('course_lessons').select('*').eq('product_id',pid).order('sort_order');
   if(error)throw error;
-  $('#bBody').innerHTML=`<h3 style="margin-bottom:10px">${E(title)}</h3>`+(lessons.length?lessons.map((l,i)=>`<div class="ci" style="display:flex;justify-content:space-between;align-items:center"><span>${i+1}. ${E(l.title||'Lesson')}</span><button class="btn-y" style="height:32px;font-size:13px" data-watch="${E(l.id)}" data-prov="${E(l.storage_provider)}" data-path="${E(l.storage_path)}" data-enc="${E(l.enc_key||'')}">▶ Play</button></div>`).join(''):'<div class="empty"><b>No lessons yet</b>Teacher ne abhi tak koi video upload nahi kiya.</div>')
-   +'<button class="btn-y" id="backOrders" style="margin-top:10px;width:100%;justify-content:center">‹ Back to Orders</button>';
+  LESSON_CTX.lessons=lessons;
+  const prod=P.find(x=>x.id===pid);
+  $('#bBody').innerHTML=
+   `<div class="lsn-head">${prod&&prod.img?`<div class="bn-img" style="background-image:url('${E(prod.img)}')"></div>`:''}<div><h3>${E(title)}</h3><small>${lessons.length} lesson${lessons.length===1?'':'s'}</small></div></div>`+
+   (lessons.length?lessons.map((l,i)=>`<div class="lsn-row" data-i="${i}"><div class="lsn-num">${i+1}</div><div class="lsn-info"><b>${E(l.title||'Lesson '+(i+1))}</b><small>Video lesson</small></div><div class="lsn-play">▶</div></div>`).join(''):'<div class="empty"><b>No lessons yet</b>Teacher ne abhi tak koi video upload nahi kiya.</div>')
+   +'<button class="btn-y" id="backOrders" style="margin-top:14px;width:100%;justify-content:center">‹ Back to Orders</button>';
   $('#backOrders').onclick=orders;
-  $('#bBody').querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>playLesson(b.dataset.watch,b.dataset.prov,b.dataset.path,b.dataset.enc));
+  $('#bBody').querySelectorAll('.lsn-row').forEach(r=>r.onclick=()=>playLesson(+r.dataset.i));
  }catch(e){$('#bBody').innerHTML='<div class="empty"><b>Could not load lessons</b>'+E(e.message||'')+'</div>'}
 }
 let LESSON_OBJURL=null;
-async function playLesson(lessonId,provider,path,encKey){
+async function playLesson(idx){
+ const l=LESSON_CTX.lessons[idx];if(!l)return;
  if(LESSON_OBJURL){URL.revokeObjectURL(LESSON_OBJURL);LESSON_OBJURL=null}
  $('#bBody').innerHTML='<div class="empty">Loading video…</div>';
  try{
   let url;
-  if(provider==='r2'){
-   const {data,error}=await TW.sb.functions.invoke('course-video',{body:{action:'sign',lesson_id:lessonId}});
+  if(l.storage_provider==='r2'){
+   const {data,error}=await TW.sb.functions.invoke('course-video',{body:{action:'sign',lesson_id:l.id}});
    if(error)throw error;url=data.url;
   }else{
-   const {data,error}=await TW.sb.storage.from('course-videos').createSignedUrl(path,5400);
+   const {data,error}=await TW.sb.storage.from('course-videos').createSignedUrl(l.storage_path,5400);
    if(error)throw error;url=data.signedUrl;
   }
-  if(encKey){
+  if(l.enc_key){
    $('#bBody').innerHTML='<div class="empty">Decrypting video…</div>';
    const buf=await (await fetch(url)).arrayBuffer();
-   const blob=await TW.decryptVideo(buf,encKey);
+   const blob=await TW.decryptVideo(buf,l.enc_key);
    url=LESSON_OBJURL=URL.createObjectURL(blob);
   }
-  $('#bBody').innerHTML=`<video src="${E(url)}" controls autoplay playsinline controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture oncontextmenu="return false" style="width:100%;border-radius:12px;background:#000;max-height:60vh"></video><p style="margin:8px 0;color:var(--muted);font-size:12px">Is course ka video sirf stream hota hai — download nahi ho sakta, link kuch der mein expire ho jaata hai.</p><button class="btn-y" id="backLessons" style="margin-top:10px;width:100%;justify-content:center">‹ Back to Lessons</button>`;
+  const n=LESSON_CTX.lessons.length;
+  $('#bBody').innerHTML=`<div class="lsn-player">
+   <div class="lsn-player-top"><button type="button" id="backLessons">‹ Back to lessons</button><span>Lesson ${idx+1} of ${n}</span></div>
+   <video src="${E(url)}" controls autoplay playsinline controlsList="nodownload noremoteplayback noplaybackrate" disablePictureInPicture oncontextmenu="return false"></video>
+   <div class="lsn-title">${E(l.title||'Lesson '+(idx+1))}</div>
+   <div class="lsn-sub">${E(LESSON_CTX.title)} — is course ka video sirf stream hota hai, download nahi ho sakta, link kuch der mein expire ho jaata hai.</div>
+   <div class="lsn-nav">${idx>0?'<button type="button" class="btn-o" id="prevLsn">‹ Previous</button>':''}${idx<n-1?'<button type="button" class="btn-y" id="nextLsn">Next ›</button>':''}</div>
+  </div>`;
   $('#backLessons').onclick=()=>watchLessons(LESSON_CTX.pid,LESSON_CTX.title);
+  const pv=$('#prevLsn');if(pv)pv.onclick=()=>playLesson(idx-1);
+  const nx=$('#nextLsn');if(nx)nx.onclick=()=>playLesson(idx+1);
  }catch(e){TW.toast(e.message||'Video load nahi hua');watchLessons(LESSON_CTX.pid,LESSON_CTX.title)}
 }
 async function refreshOwned(){BUY.owned=await TW.ownedIds();renderProducts()}
