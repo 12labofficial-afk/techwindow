@@ -134,9 +134,13 @@ TW.partners=()=>load('partners',async()=>{
 TW.settings=()=>load('settings',async()=>{
  const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
+/* ---------- recommended tools (Admin → Settings: a text + link pair, shown as a blue link on the home page) ---------- */
+TW.recTools=()=>load('rectools',async()=>{
+ const {data,error}=await sb.from('recommended_tools').select('*').eq('is_active',true).order('sort_order').order('created_at');
+ if(error)throw error;return data.map(r=>({id:r.id,text:r.text||'',link:r.link_url||''}))},[]);
 
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
-TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),videos:()=>ls.get('videos',SEED.videos||[]),seminar:()=>ls.get('seminar',null),partners:()=>ls.get('partners',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
+TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),videos:()=>ls.get('videos',SEED.videos||[]),seminar:()=>ls.get('seminar',null),partners:()=>ls.get('partners',[]),recTools:()=>ls.get('rectools',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
 
 /* ---------- community / social links (managed in Admin → Settings → Join our community) ---------- */

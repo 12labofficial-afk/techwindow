@@ -27,6 +27,14 @@
 .ptr-item{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:inherit;text-decoration:none}
 .ptr-item img{width:66px;height:66px;border-radius:50%;object-fit:cover;background:#dbe6fb;border:2px solid #fff;box-shadow:0 4px 12px -4px rgba(16,33,63,.3)}
 .ptr-item span{font-size:12px;font-weight:700;color:var(--ink);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtools[hidden]{display:none}
+.rtools{padding:8px 0 30px}
+.rtools h3{font-size:19px;font-weight:900;color:var(--blue);letter-spacing:-.01em;margin-bottom:14px;text-align:center}
+.rt-list{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:980px;margin:0 auto}
+.rt-card{flex:0 0 auto;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 22px;box-shadow:0 6px 16px -8px rgba(16,33,63,.25);transition:.15s;text-align:center}
+.rt-card span{color:var(--blue2);font-weight:800;font-size:15px;letter-spacing:-.01em}
+.rt-card:hover{transform:translateY(-3px);border-color:var(--blue2);box-shadow:0 10px 22px -8px rgba(37,99,235,.35)}
+.rt-card:hover span{color:var(--blue)}
 .banners{max-width:1440px;margin:26px auto 0;padding:0 20px}
 .bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:#eef2f9}
 .bnr-track{display:flex;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,0,.2,1)}
@@ -169,6 +177,9 @@
  </div>
 </section>
 <section class="cta2"><h2>Ready to start animating?</h2><p>Join a course and start animating today.</p><a class="btn-y" href="#courses" style="display:inline-flex">Browse Courses ›</a></section>
+<section class="rtools" id="rtBox" hidden aria-label="Recommended tools">
+ <div class="wrap"><h3>Recommended Tools</h3><div class="rt-list" id="rtList"></div></div>
+</section>
 <footer><div class="soc" id="soc"></div><span id="fText">© Tech Window 2025 · The Animation Zone</span><div class="flinks"><a href="collaborate.html">Collaborate</a><a href="teacher.html">Teach with us</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="delete-account.html">Delete Account</a></div></footer>
 <div class="ov" id="ov"></div>
 <aside class="sheet bot" id="pSheet"><div class="sh"><span id="pCat">Course</span><button class="x" data-close>×</button></div><div class="sb pv" id="pBody"></div><div class="sbar" id="pBar"></div></aside>
@@ -284,6 +295,13 @@ function renderPartners(list,S){
  $('#ptrWrap').innerHTML=list.map(p=>{const av=TW.safeUrl(p.avatar)?`<img src="${E(p.avatar)}" alt="" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E'">`:'<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E" alt="">';
   const body=av+`<span>${E(p.name)}</span>`;
   return p.link?`<a class="ptr-item" href="${E(p.link)}" target="_blank" rel="noopener">${body}</a>`:`<div class="ptr-item">${body}</div>`}).join('');
+}
+function renderRecTools(list){
+ const box=$('#rtBox');if(!box)return;
+ list=(list||[]).filter(t=>t.text&&TW.safeUrl(t.link));
+ if(!list.length){box.hidden=true;return}
+ box.hidden=false;
+ $('#rtList').innerHTML=list.map(t=>`<a class="rt-card" href="${E(t.link)}" target="_blank" rel="noopener"><span>${E(t.text)}</span></a>`).join('');
 }
 function renderTesti(T){
  $('#tst').innerHTML=T.map(t=>`<div class="t"><div class="st">★★★★★</div><p>“${E(t.text)}”</p><div class="w"><div class="av">${E((t.name||'?')[0])}</div><div><b>${E(t.name)}</b><small>${E(t.source)}</small></div></div></div>`).join('');
@@ -517,8 +535,8 @@ async function semBuy(){
 TW.onChange(()=>SEM&&semRefreshBtn());
 
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='',lastM='',lastV='',lastB='',lastPt='';
-function paint(S,pr,T,SM,V,B,Pt){
+let lastS='',lastP='',lastT='',lastM='',lastV='',lastB='',lastPt='',lastRt='';
+function paint(S,pr,T,SM,V,B,Pt,Rt){
  const sChanged=sig(S)!==lastS;
  if(sChanged){lastS=sig(S);SETTINGS=S;renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
@@ -527,11 +545,12 @@ function paint(S,pr,T,SM,V,B,Pt){
  if(sig(V)!==lastV){lastV=sig(V);renderVideos(V)}
  if(sig(B)!==lastB){lastB=sig(B);renderBanners(B)}
  if(sig(Pt)!==lastPt||sChanged){lastPt=sig(Pt);renderPartners(Pt,S)}
+ if(sig(Rt)!==lastRt){lastRt=sig(Rt);renderRecTools(Rt)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos(),TW.cache.banners(),TW.cache.partners());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos(),TW.cache.banners(),TW.cache.partners(),TW.cache.recTools());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T,SM,V,B,Pt]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos(),TW.banners(),TW.partners()]);
- paint(S,pr,T,SM,V,B,Pt);                                              // then fresh data from the database
+ const [S,pr,T,SM,V,B,Pt,Rt]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos(),TW.banners(),TW.partners(),TW.recTools()]);
+ paint(S,pr,T,SM,V,B,Pt,Rt);                                           // then fresh data from the database
  await TW.ready;await refreshOwned();
 })();
 

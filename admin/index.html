@@ -88,7 +88,7 @@ body{padding-bottom:0}
 <script src="../config.js?v=20"></script><script src="../seed.js?v=20"></script><script src="../tw.js?v=20"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
-const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['partners','🤝','Partners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['partners','🤝','Partners'],['rectools','🔧','Tools'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
 /* Course category tabs shown on the home page under "Academic Programs" — keep this in sync with index.html's COURSE_CATS */
 const COURSE_CATS=['Animation Courses','YouTube Mastery','Website Design','Tailoring Courses'];
 let tab=location.hash.slice(1)||'dash',cache={};
@@ -525,6 +525,29 @@ function partnerForm(p){
   const row={name:fetched.name,avatar_url:fetched.avatar,link_url:fetched.channelUrl,sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
   try{await q(p.id?sb.from('partner_channels').update(row).eq('id',p.id):sb.from('partner_channels').insert(row));localStorage.removeItem('tw_partners');ok();closeSheet();partners()}catch(err){TW.toast(errMsg(err))}};
 }
+/* ===================== RECOMMENDED TOOLS (a simple text + link pair, shown as a blue link on the home page) ===================== */
+async function rectools(){
+ const d=await q(sb.from('recommended_tools').select('*').order('sort_order').order('created_at'));
+ view(T('Recommended Tools')+'<button class="b p" id="add">+ Add tool</button></div>'+
+  '<p class="help">A row of text links under “Ready to start animating?” on the home page — each opens its link in a new tab. Order = sort number (small first).</p><div class="rows">'+(d.map(r=>`<div class="row" style="grid-template-columns:1fr auto"><div><h4>${E(r.text||'Tool')}</h4><small>${E(r.link_url||'No link')} · #${r.sort_order}${r.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${r.id}">Edit</button><button class="b d" data-d="${r.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No tools yet</b>Add one to show the row.</div>')+'</div>');
+ $('#add').onclick=()=>rectoolForm(null);
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>rectoolForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this tool?'))return;try{await q(sb.from('recommended_tools').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_rectools');ok('Deleted');rectools()}catch(e){TW.toast(errMsg(e))}});
+}
+function rectoolForm(r){
+ r=r||{text:'',link_url:'',sort_order:0,is_active:true};
+ openSheet(`<h3>${r.id?'Edit tool':'New tool'}<button class="x" id="xx">×</button></h3><form id="rtf">
+ <div class="fld"><label>Text *</label><input name="text" required value="${E(r.text)}" placeholder="e.g. AutoDraft AI"></div>
+ <div class="fld"><label>Link *</label><input name="link_url" required type="url" value="${E(r.link_url)}" placeholder="https://example.com"></div>
+ <div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${r.sort_order}"></div>
+ <div class="sw"><label><input type="checkbox" name="is_active" ${r.is_active?'checked':''}> Visible</label></div>
+ <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
+ $('#xx').onclick=$('#cx').onclick=closeSheet;
+ const f=$('#rtf');
+ f.onsubmit=async e=>{e.preventDefault();
+  const row={text:f.text.value.trim(),link_url:f.link_url.value.trim(),sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+  try{await q(r.id?sb.from('recommended_tools').update(row).eq('id',r.id):sb.from('recommended_tools').insert(row));localStorage.removeItem('tw_rectools');ok();closeSheet();rectools()}catch(err){TW.toast(errMsg(err))}};
+}
 /* ===================== SEMINAR (a single special product: category 'Seminar', hidden from the shop, shown as a big banner on the home page) ===================== */
 async function seminar(){
  const row=(await q(sb.from('products').select('*').eq('category','Seminar').limit(1).maybeSingle()))||{};
@@ -679,6 +702,6 @@ async function users(){
  $('#fixAv').onclick=fixAvatars;
  draw();
 }
-const VIEWS={dash,products,teachers,videos,banners,partners,seminar,orders,chat,testi,settings,users};
+const VIEWS={dash,products,teachers,videos,banners,partners,rectools,seminar,orders,chat,testi,settings,users};
 start();
 </script></body></html>
