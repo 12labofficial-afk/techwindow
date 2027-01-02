@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin — Tech Window</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1d4ed8">
-<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=19">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../favicon.ico" sizes="any"><link rel="icon" href="../icons/icon-192.png?v=2" type="image/png"><link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="../theme.css?v=20">
 <style>
 body{padding-bottom:0}
 .topbar{position:sticky;top:0;z-index:55;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -81,10 +81,10 @@ body{padding-bottom:0}
 </style></head><body>
 <div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../config.js?v=19"></script><script src="../seed.js?v=19"></script><script src="../tw.js?v=19"></script>
+<script src="../config.js?v=20"></script><script src="../seed.js?v=20"></script><script src="../tw.js?v=20"></script>
 <script>
 const $=s=>document.querySelector(s),E=TW.esc,sb=TW.sb;
-const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
+const TABS=[['dash','📊','Dashboard'],['products','🎓','Courses'],['teachers','🧑‍🏫','Teachers'],['videos','🎬','Videos'],['banners','🖼️','Banners'],['partners','🤝','Partners'],['seminar','🎤','Seminar'],['orders','🧾','Orders'],['chat','💬','Live Chat'],['testi','⭐','Reviews'],['settings','⚙️','Settings'],['users','👥','Users']];
 /* Course category tabs shown on the home page under "Academic Programs" — keep this in sync with index.html's COURSE_CATS */
 const COURSE_CATS=['Animation Courses','YouTube Mastery','Website Design','Tailoring Courses'];
 let tab=location.hash.slice(1)||'dash',cache={};
@@ -446,6 +446,47 @@ function bannerForm(b){
   const row={image_url:img,link_url:lk,title:f.title.value.trim(),sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
   try{await q(b.id?sb.from('banners').update(row).eq('id',b.id):sb.from('banners').insert(row));localStorage.removeItem('tw_banners');ok();closeSheet();banners()}catch(err){TW.toast(errMsg(err))}};
 }
+/* ===================== PARTNERS (home-page avatar strip of partner channels that link out) ===================== */
+async function partners(){
+ const [d,sv]=await Promise.all([q(sb.from('partner_channels').select('*').order('sort_order').order('created_at')),q(sb.from('site_settings').select('*').in('key',['partners_on','partners_title']))]);
+ const v={};sv.forEach(r=>v[r.key]=r.value);const on=v.partners_on!=='0';
+ view(T('Partners')+'<button class="b p" id="add">+ Add channel</button></div>'+
+  '<div class="panel" style="margin-bottom:14px"><p class="help" style="margin-top:0">A row of partner-channel avatars on the home page — each links out when clicked. Use the switch below to show/hide the whole row anytime, without deleting anything.</p>'+
+  '<div class="sw"><label><input type="checkbox" id="ptrOn" '+(on?'checked':'')+'> Show the partners row on the website</label></div>'+
+  '<div class="fld"><label>Section title</label><input id="ptrTt" value="'+E(v.partners_title||'Support each other')+'"></div>'+
+  '<button class="b p" id="ptrSave">Save</button></div>'+
+  '<p class="help">Order = sort number (small first).</p><div class="rows">'+(d.map(p=>`<div class="row ${p.is_active?'':'off'}" style="grid-template-columns:72px 1fr auto"><div class="th" style="width:72px;height:72px;border-radius:50%;overflow:hidden">${p.avatar_url?`<img src="${E(TW.safeUrl(p.avatar_url))}" alt="">`:'<span>👤</span>'}</div><div><h4>${E(p.name||'Channel')}</h4><small>${E(p.link_url||'No link')} · #${p.sort_order}${p.is_active?'':' · hidden'}</small></div><div class="acts"><button class="b" data-e="${p.id}">Edit</button><button class="b d" data-d="${p.id}">Delete</button></div></div>`).join('')||'<div class="empty"><b>No partner channels yet</b>Add one to show the row.</div>')+'</div>');
+ $('#add').onclick=()=>partnerForm();
+ $('#ptrSave').onclick=async()=>{try{await q(sb.from('site_settings').upsert([{key:'partners_on',value:$('#ptrOn').checked?'1':'0'},{key:'partners_title',value:$('#ptrTt').value.trim()}],{onConflict:'key'}));localStorage.removeItem('tw_settings');ok('Saved')}catch(e){TW.toast(errMsg(e))}};
+ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>partnerForm(d.find(x=>x.id===b.dataset.e)));
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this channel?'))return;try{await q(sb.from('partner_channels').delete().eq('id',b.dataset.d));localStorage.removeItem('tw_partners');ok('Deleted');partners()}catch(e){TW.toast(errMsg(e))}});
+}
+function partnerForm(p){
+ p=p||{name:'',avatar_url:'',link_url:'',sort_order:0,is_active:true};
+ openSheet(`<h3>${p.id?'Edit channel':'New channel'}<button class="x" id="xx">×</button></h3><form id="ptf"><div class="prev" id="pv" style="background-image:url('${E(TW.safeUrl(p.avatar_url))}');border-radius:50%"></div>
+ <div class="fld"><label>Channel / creator name *</label><input name="name" required value="${E(p.name)}"></div>
+ <div class="fld"><label>Avatar image URL</label><input name="avatar_url" value="${E(p.avatar_url)}" placeholder="https://…"><small class="uhint" id="imgst"></small></div>
+ <div class="fld"><label>…or upload image</label><input type="file" id="up" accept="image/*"></div>
+ <div class="fld"><label>Channel link (optional)</label><input name="link_url" value="${E(p.link_url)}" placeholder="https://…"></div>
+ <div class="fld"><label>Sort order</label><input name="sort_order" type="number" value="${p.sort_order}"></div>
+ <div class="sw"><label><input type="checkbox" name="is_active" ${p.is_active?'checked':''}> Visible</label></div>
+ <div class="acts"><button type="button" class="b" id="cx">Cancel</button><button class="btn-y" type="submit">Save</button></div></form>`);
+ $('#xx').onclick=$('#cx').onclick=closeSheet;
+ const f=$('#ptf');watchImg(f.avatar_url,$('#imgst'),$('#pv'));
+ $('#up').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const st=$('#imgst'),sb2=f.querySelector('button[type=submit],.btn-y'),old=sb2&&sb2.textContent;
+  if(st){st.className='uhint';st.style.color='';st.textContent='⏳ Uploading image…';st.dataset.ok=''}
+  if(sb2){sb2.disabled=true;sb2.textContent='Uploading…'}
+  try{await ensureFreshAuth();const path='partner-'+Date.now()+'-'+fl.name.replace(/[^\w.\-]/g,'_');await q(sb.storage.from('product-images').upload(path,fl,{upsert:true,contentType:fl.type}));
+  const u=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;f.avatar_url.value=u;
+  if(st){st.className='uhint';st.style.color='var(--grn)';st.textContent='✓ Image uploaded';st.dataset.ok='1'}
+  if($('#pv'))$('#pv').style.backgroundImage=`url('${u.replace(/'/g,"%27")}')`;ok('Image uploaded')}catch(err){if(st){st.style.color='var(--red)';st.textContent='✗ Upload failed — '+errMsg(err)}TW.toast(errMsg(err))}
+  finally{if(sb2){sb2.disabled=false;sb2.textContent=old}}};
+ f.onsubmit=async e=>{e.preventDefault();const name=f.name.value.trim();if(!name){TW.toast('Enter a channel name');return}
+  const av=f.avatar_url.value.trim();if(av&&!TW.safeUrl(av)){TW.toast('Avatar must be a valid http(s) image link');return}
+  const lk=f.link_url.value.trim();if(lk&&!TW.safeUrl(lk)){TW.toast('Link must be http(s)');return}
+  const row={name,avatar_url:av,link_url:lk,sort_order:+f.sort_order.value||0,is_active:f.is_active.checked};
+  try{await q(p.id?sb.from('partner_channels').update(row).eq('id',p.id):sb.from('partner_channels').insert(row));localStorage.removeItem('tw_partners');ok();closeSheet();partners()}catch(err){TW.toast(errMsg(err))}};
+}
 /* ===================== SEMINAR (a single special product: category 'Seminar', hidden from the shop, shown as a big banner on the home page) ===================== */
 async function seminar(){
  const row=(await q(sb.from('products').select('*').eq('category','Seminar').limit(1).maybeSingle()))||{};
@@ -600,6 +641,6 @@ async function users(){
  $('#fixAv').onclick=fixAvatars;
  draw();
 }
-const VIEWS={dash,products,teachers,videos,banners,seminar,orders,chat,testi,settings,users};
+const VIEWS={dash,products,teachers,videos,banners,partners,seminar,orders,chat,testi,settings,users};
 start();
 </script></body></html>

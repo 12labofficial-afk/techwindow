@@ -3,7 +3,7 @@
 <meta name="description" content="Premium 2D animation courses by Tech Window.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tech Window"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="icons/icon-192.png?v=2" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=19"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
+<link rel="preconnect" href="https://nynjkqkxvoqieobmndyi.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="theme.css?v=20"><script>window.TW_CONFIG=window.TW_CONFIG||{}</script>
 <style>
 .hero{max-width:1440px;margin:18px auto 0;padding:0 20px}
 .hero .bn{cursor:default;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px}.hero .bn:hover{transform:none}
@@ -19,10 +19,18 @@
 .mv-wrap{max-width:720px;margin:0 auto}
 .mv-wrap .vid{border-radius:22px;overflow:hidden;border:2px solid #fff;box-shadow:0 10px 30px -10px rgba(37,99,235,.35),0 0 0 1px var(--line);background:#000;aspect-ratio:16/9}
 .mv-wrap iframe{width:100%;height:100%;border:0}
+.ptrs[hidden]{display:none}
+.ptrs{max-width:1440px;margin:26px auto 0;padding:0 20px}
+.ptrs h3{font-size:19px;font-weight:900;color:var(--blue);letter-spacing:-.01em;margin-bottom:14px;text-align:center}
+.ptr-wrap{display:flex;gap:22px;overflow-x:auto;padding:4px 4px 8px;scrollbar-width:none}
+.ptr-wrap::-webkit-scrollbar{display:none}
+.ptr-item{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:inherit;text-decoration:none}
+.ptr-item img{width:66px;height:66px;border-radius:50%;object-fit:cover;background:#dbe6fb;border:2px solid #fff;box-shadow:0 4px 12px -4px rgba(16,33,63,.3)}
+.ptr-item span{font-size:12px;font-weight:700;color:var(--ink);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .banners{max-width:1440px;margin:26px auto 0;padding:0 20px}
 .bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:#eef2f9}
-.bnr-item{position:absolute;inset:0;opacity:0;transition:opacity .5s ease;pointer-events:none}
-.bnr-item.on{opacity:1;pointer-events:auto}
+.bnr-track{display:flex;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,0,.2,1)}
+.bnr-item{flex:0 0 100%;width:100%;height:100%}
 .bnr-item img,.bnr-item a{display:block;width:100%;height:100%}
 .bnr-item img{object-fit:contain}
 .bnr-dots{display:flex;gap:7px;justify-content:center;margin-top:12px}
@@ -110,6 +118,10 @@
   <a class="sc" data-soc="facebook" href="https://facebook.com/" target="_blank" rel="noopener"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4.5h-3A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.7l.5-3.5H13V9a1 1 0 0 1 1-1z" fill="currentColor"/></svg></div><div class="sn" data-k="stats_views" data-div="1000" data-suf="K" data-dec="1" data-to="8000">0</div><small>Facebook Page Followers</small></a>
  </div></section>
 <section class="subs" id="subsBox" hidden><div class="in"><div class="yt"></div><div><div class="num" id="subNum">—</div><small>YouTube Subscribers</small></div><a class="btn-y" id="subBtn" href="https://www.youtube.com/" target="_blank" rel="noopener" style="margin-left:6px">Subscribe</a><span class="live" id="subLive" hidden>LIVE</span></div></section>
+<section class="ptrs" id="ptrBox" hidden aria-label="Partner channels">
+ <h3 id="ptrTitle">Support each other</h3>
+ <div class="ptr-wrap" id="ptrWrap"></div>
+</section>
 <div class="wrap">
  <div class="sec" id="courses" hidden><div><small>Popular Courses</small><h2>Academic Programs</h2></div></div>
  <div class="cats" id="ctabs" hidden></div>
@@ -131,7 +143,7 @@
 <aside class="sheet rt" id="oSheet"><div class="sh"><span>Complete your payment</span><button class="x" data-close>×</button></div><div class="sb" id="oBody"></div></aside>
 <nav class="bnav" aria-label="Main"><a href="index.html" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a><a href="#courses"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.500 6-3v-4.500"/></svg><span>Courses</span></a><button id="navOrders2"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Orders</span></button><button data-acc><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.600-6 8-6s8 2 8 6"/></svg><span>Account</span></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=19"></script><script src="seed.js?v=19"></script><script src="tw.js?v=19"></script><script src="chat.js?v=19"></script><script src="pwa.js?v=19"></script>
+<script src="config.js?v=20"></script><script src="seed.js?v=20"></script><script src="tw.js?v=20"></script><script src="chat.js?v=20"></script><script src="pwa.js?v=20"></script>
 <script>
 const E=s=>TW.esc(s);
 const f=n=>TW.money(n);
@@ -191,14 +203,16 @@ function renderBanners(list){
  box.hidden=false;
  if(BIDX>=list.length)BIDX=0;
  const show=i=>{BIDX=i;
-  wrap.querySelectorAll('.bnr-item').forEach((el,j)=>el.classList.toggle('on',j===i));
+  wrap.querySelector('.bnr-track').style.transform=`translateX(-${i*100}%)`;
   dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
- const resetTimer=()=>{clearInterval(bnrTimer);if(list.length>1)bnrTimer=setInterval(()=>show((BIDX+1)%list.length),5000)};
- wrap.innerHTML=list.map((b,i)=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}" onerror="this.closest('.bnr-item').style.display='none'">`;
-  return `<div class="bnr-item${i===0?' on':''}">${b.link?`<a href="${E(b.link)}" target="_blank" rel="noopener">${img}</a>`:img}</div>`}).join('');
+ const resetTimer=()=>{clearInterval(bnrTimer);if(list.length>1)bnrTimer=setInterval(()=>show((BIDX+1)%list.length),3000)};
+ wrap.innerHTML=`<div class="bnr-track">${list.map(b=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}" onerror="this.closest('.bnr-item').style.display='none'">`;
+  return `<div class="bnr-item">${b.link?`<a href="${E(b.link)}" target="_blank" rel="noopener">${img}</a>`:img}</div>`}).join('')}</div>`;
  dots.innerHTML=list.length>1?list.map((b,i)=>`<button type="button" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join(''):'';
  dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{show(+b.dataset.i);resetTimer()});
+ wrap.querySelector('.bnr-track').style.transition='none';
  show(BIDX);
+ requestAnimationFrame(()=>{wrap.querySelector('.bnr-track').style.transition=''});
  resetTimer();
 }
 function renderSettings(S){
@@ -211,6 +225,17 @@ function renderSettings(S){
  statInit(S);
  if(S.yt_channel_id||S.yt_handle)subs(S);
  if(S.yt_handle||S.yt_channel_id)$('#subBtn').href=S.yt_handle?'https://www.youtube.com/'+(S.yt_handle[0]==='@'?S.yt_handle:'@'+S.yt_handle):'https://www.youtube.com/channel/'+S.yt_channel_id;
+}
+function renderPartners(list,S){
+ const box=$('#ptrBox');if(!box)return;
+ list=(list||[]).filter(p=>p.name);
+ const on=(S&&S.partners_on)!=='0';
+ if(!on||!list.length){box.hidden=true;return}
+ box.hidden=false;
+ $('#ptrTitle').textContent=(S&&S.partners_title)||'Support each other';
+ $('#ptrWrap').innerHTML=list.map(p=>{const av=TW.safeUrl(p.avatar)?`<img src="${E(p.avatar)}" alt="" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E'">`:'<img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 66 66%27%3E%3Crect width=%2766%27 height=%2766%27 rx=%2733%27 fill=%27%23dbe6fb%27/%3E%3C/svg%3E" alt="">';
+  const body=av+`<span>${E(p.name)}</span>`;
+  return p.link?`<a class="ptr-item" href="${E(p.link)}" target="_blank" rel="noopener">${body}</a>`:`<div class="ptr-item">${body}</div>`}).join('');
 }
 function renderTesti(T){
  $('#tst').innerHTML=T.map(t=>`<div class="t"><div class="st">★★★★★</div><p>“${E(t.text)}”</p><div class="w"><div class="av">${E((t.name||'?')[0])}</div><div><b>${E(t.name)}</b><small>${E(t.source)}</small></div></div></div>`).join('');
@@ -424,19 +449,21 @@ async function semBuy(){
 TW.onChange(()=>SEM&&semRefreshBtn());
 
 const sig=x=>JSON.stringify(x);
-let lastS='',lastP='',lastT='',lastM='',lastV='',lastB='';
-function paint(S,pr,T,SM,V,B){
- if(sig(S)!==lastS){lastS=sig(S);SETTINGS=S;renderSettings(S)}
+let lastS='',lastP='',lastT='',lastM='',lastV='',lastB='',lastPt='';
+function paint(S,pr,T,SM,V,B,Pt){
+ const sChanged=sig(S)!==lastS;
+ if(sChanged){lastS=sig(S);SETTINGS=S;renderSettings(S)}
  if(sig(pr)!==lastP){lastP=sig(pr);P=pr;renderProducts()}
  if(sig(T)!==lastT){lastT=sig(T);renderTesti(T)}
  if(sig(SM)!==lastM){lastM=sig(SM);renderSeminar(SM)}
  if(sig(V)!==lastV){lastV=sig(V);renderVideos(V)}
  if(sig(B)!==lastB){lastB=sig(B);renderBanners(B)}
+ if(sig(Pt)!==lastPt||sChanged){lastPt=sig(Pt);renderPartners(Pt,S)}
 }
-paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos(),TW.cache.banners());   // instant: cached / demo data
+paint(TW.cache.settings(),TW.cache.products(),TW.cache.testi(),TW.cache.seminar(),TW.cache.videos(),TW.cache.banners(),TW.cache.partners());   // instant: cached / demo data
 (async()=>{
- const [S,pr,T,SM,V,B]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos(),TW.banners()]);
- paint(S,pr,T,SM,V,B);                                                // then fresh data from the database
+ const [S,pr,T,SM,V,B,Pt]=await Promise.all([TW.settings(),TW.products(),TW.testimonials(),TW.seminar(),TW.videos(),TW.banners(),TW.partners()]);
+ paint(S,pr,T,SM,V,B,Pt);                                              // then fresh data from the database
  await TW.ready;await refreshOwned();
 })();
 

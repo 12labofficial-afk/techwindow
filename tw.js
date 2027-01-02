@@ -127,12 +127,16 @@ TW.banners=()=>load('banners',async()=>{
 TW.videos=()=>load('videos',async()=>{
  const {data,error}=await sb.from('videos').select('*').eq('is_active',true).order('sort_order').order('created_at');
  if(error)throw error;return data.map(r=>({id:r.id,url:r.url,title:r.title||'',master:!!r.is_master})).filter(v=>TW.ytId(v.url))},[]);
+/* ---------- partner channels strip (Admin → Partners: avatars that link out, shown/hidden via a single switch) ---------- */
+TW.partners=()=>load('partners',async()=>{
+ const {data,error}=await sb.from('partner_channels').select('*').eq('is_active',true).order('sort_order').order('created_at');
+ if(error)throw error;return data.map(r=>({id:r.id,name:r.name||'',avatar:r.avatar_url||'',link:r.link_url||''}))},[]);
 TW.settings=()=>load('settings',async()=>{
  const {data,error}=await sb.from('site_settings').select('*');if(error)throw error;
  const o={};data.forEach(r=>o[r.key]=r.value);return Object.assign({},SEED.settings,o)},SEED.settings);
 
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
-TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),videos:()=>ls.get('videos',SEED.videos||[]),seminar:()=>ls.get('seminar',null),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
+TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),videos:()=>ls.get('videos',SEED.videos||[]),seminar:()=>ls.get('seminar',null),partners:()=>ls.get('partners',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
 
 
 /* ---------- community / social links (managed in Admin → Settings → Join our community) ---------- */
