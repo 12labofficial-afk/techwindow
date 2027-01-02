@@ -46,8 +46,10 @@
 .rt-card:hover .rt-text{color:var(--blue)}
 .banners{max-width:1440px;margin:26px auto 0;padding:0 20px}
 .bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:var(--chip)}
-.bnr-track{display:flex;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,0,.2,1)}
-.bnr-item{flex:0 0 100%;width:100%;height:100%}
+.bnr-track{position:relative;width:100%;height:100%}
+.bnr-item{position:absolute;top:0;left:0;width:100%;height:100%;visibility:hidden}
+.bnr-item.on,.bnr-item.out{visibility:visible}
+.bnr-item.go{transition:transform .6s cubic-bezier(.4,0,.2,1)}
 .bnr-item img,.bnr-item a{display:block;width:100%;height:100%}
 .bnr-item img{object-fit:contain}
 .bnr-dots{display:flex;gap:7px;justify-content:center;margin-top:12px}
@@ -255,30 +257,29 @@ function renderBanners(list){
  box.hidden=false;
  const total=list.length;
  if(BIDX>=total)BIDX=0;
- const itemHtml=b=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}" onerror="this.closest('.bnr-item').style.display='none'">`;
+ const itemHtml=b=>{const img=`<img src="${E(b.img)}" alt="${E(b.title||'')}">`;
   return `<div class="bnr-item">${b.link?`<a href="${E(b.link)}" target="_blank" rel="noopener">${img}</a>`:img}</div>`};
- // A clone of slide 1 is appended after the last slide, so the auto-rotate can keep sliding the
- // same direction (left -> right) past the last banner, then snap back to the real slide 1 with
- // no transition — instead of reversing direction to "rewind" back to the start.
- wrap.innerHTML=`<div class="bnr-track">${list.map(itemHtml).join('')}${total>1?itemHtml(list[0]):''}</div>`;
+ // Slides are stacked. Each change brings the next one in from the right while the current one leaves to
+ // the left. The track itself never rewinds, so last -> first looks exactly like any other step.
+ wrap.innerHTML=`<div class="bnr-track">${list.map(itemHtml).join('')}</div>`;
  dots.innerHTML=total>1?list.map((b,i)=>`<button type="button" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join(''):'';
- const track=wrap.querySelector('.bnr-track');
- const updDots=i=>dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===(i%total)));
- let pos=BIDX,snapListener=null;
- const clearSnap=()=>{if(snapListener){track.removeEventListener('transitionend',snapListener);snapListener=null}};
- const setPos=(i,animate)=>{if(!animate)track.style.transition='none';track.style.transform=`translateX(-${i*100}%)`;updDots(i);if(!animate)requestAnimationFrame(()=>{track.style.transition=''})};
- const goto=(i,animate)=>{clearSnap();pos=i;BIDX=i%total;setPos(i,animate)};
- const advance=()=>{
-  if(total<=1)return;
-  if(pos>=total-1){
-   clearSnap();pos=total;BIDX=0;setPos(total,true);
-   snapListener=e=>{if(e.target===track&&e.propertyName==='transform'){clearSnap();pos=0;setPos(0,false)}};
-   track.addEventListener('transitionend',snapListener);
-  }else goto(pos+1,true);
+ const items=[...wrap.querySelectorAll('.bnr-item')];
+ const updDots=()=>dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===BIDX));
+ const show=i=>{
+  const cur=items[BIDX],next=items[i];if(next===cur)return;
+  items.forEach(el=>{el.classList.remove('on','out','go');el.style.transform=''});
+  cur.classList.add('out');next.classList.add('on');next.style.transform='translateX(100%)';
+  void wrap.offsetWidth;                       // apply the start position before switching the animation on
+  cur.classList.add('go');next.classList.add('go');
+  cur.style.transform='translateX(-100%)';next.style.transform='translateX(0)';
+  BIDX=i;updDots();
  };
+ const advance=()=>{for(let k=1;k<total;k++){const i=(BIDX+k)%total;if(!items[i].dataset.bad)return show(i)}};
  const resetTimer=()=>{clearInterval(bnrTimer);if(total>1)bnrTimer=setInterval(advance,3000)};
- dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{goto(+b.dataset.i,true);resetTimer()});
- goto(pos,false);
+ dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{show(+b.dataset.i);resetTimer()});
+ // a banner whose image fails to load is skipped instead of showing an empty slide
+ items.forEach((el,i)=>{el.querySelector('img').onerror=()=>{el.dataset.bad=1;if(i===BIDX)advance()}});
+ items[BIDX].classList.add('on');updDots();
  resetTimer();
 }
 function renderSettings(S){
