@@ -8,8 +8,12 @@ body{padding-bottom:0}
 .topbar .row1 .logo{margin:0}
 .topbar .site{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;background:var(--blue);color:#fff;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 4px 10px -3px rgba(29,78,216,.6)}
 .topbar .out{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-size:16px;flex:none}
-.tabbar{display:flex;gap:8px;overflow-x:auto;padding:0 18px 12px;scrollbar-width:none}
+.tabbar-row{position:relative;display:flex;align-items:center;gap:4px}
+.tabbar{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;padding:0 18px 12px;scrollbar-width:none;flex:1;min-width:0}
 .tabbar::-webkit-scrollbar{display:none}
+.tbArrow{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--blue);font-size:16px;font-weight:900;cursor:pointer;margin-bottom:12px;box-shadow:0 4px 10px -4px rgba(16,33,63,.3)}
+.tbArrow:first-child{margin-left:18px}.tbArrow:last-child{margin-right:18px}
+.tbArrow[hidden]{display:none}
 .tab{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font-weight:800;font-size:13.5px;color:var(--muted);background:#fff;border:1px solid var(--line);white-space:nowrap;flex:none;position:relative}
 .tab:hover{border-color:var(--blue2);color:var(--blue)}.tab.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 6px 14px -6px rgba(29,78,216,.6)}
 .tab .bdg{position:static;margin-left:2px}
@@ -113,10 +117,18 @@ async function start(){
 function shell(){
  const bd=t=>t[0]==='chat'?'<em class="bdg" data-b="chat" hidden></em>':'';
  const tabs=TABS.map(t=>`<button class="tab" data-t="${t[0]}"><span>${t[1]}</span>${t[2]}${bd(t)}</button>`).join('');
- root.innerHTML=`<header class="topbar"><div class="row1"><a class="logo" href="../index.html" aria-label="Back to site"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a><div class="sp" style="flex:1"></div><a class="site" href="../index.html">🌐 View site</a><button class="out" id="lo" aria-label="Logout" title="Logout">🚪</button></div><nav class="tabbar">${tabs}</nav></header><main class="main" id="view"></main><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
+ root.innerHTML=`<header class="topbar"><div class="row1"><a class="logo" href="../index.html" aria-label="Back to site"><div class="tw">TW</div><div class="lt"><b>Tech Window</b><i>Admin Panel</i></div></a><div class="sp" style="flex:1"></div><a class="site" href="../index.html">🌐 View site</a><button class="out" id="lo" aria-label="Logout" title="Logout">🚪</button></div><div class="tabbar-row"><button type="button" class="tbArrow" id="tbL" aria-label="Scroll tabs left" hidden>‹</button><nav class="tabbar" id="tabbar">${tabs}</nav><button type="button" class="tbArrow" id="tbR" aria-label="Scroll tabs right" hidden>›</button></div></header><main class="main" id="view"></main><div class="sheet" id="sh"><div class="box" id="shb"></div></div>`;
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
  $('#lo').onclick=()=>TW.signOut().then(()=>location.reload());
  $('#sh').addEventListener('mousedown',e=>{if(e.target.id==='sh')closeSheet()});
+ const tb=$('#tabbar'),tbL=$('#tbL'),tbR=$('#tbR');
+ const tbUpd=()=>{tbL.hidden=tb.scrollLeft<=4;tbR.hidden=tb.scrollLeft>=tb.scrollWidth-tb.clientWidth-4};
+ tbL.onclick=()=>tb.scrollBy({left:-160,behavior:'smooth'});
+ tbR.onclick=()=>tb.scrollBy({left:160,behavior:'smooth'});
+ tb.addEventListener('scroll',tbUpd);
+ tb.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){tb.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+ new ResizeObserver(tbUpd).observe(tb);
+ tbUpd();
 }
 function go(t){tab=t;location.hash=t;document.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);if(on)b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})});$('#view').innerHTML='<div class="empty">Loading…</div>';VIEWS[t]().catch(e=>{$('#view').innerHTML='<div class="empty"><b>Error</b>'+E(errMsg(e))+'</div>'})}
 const view=h=>$('#view').innerHTML=h;
