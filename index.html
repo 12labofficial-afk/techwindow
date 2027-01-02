@@ -40,6 +40,9 @@
 .rt-info{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
 .rt-text{color:var(--blue2);font-weight:800;font-size:15px;letter-spacing:-.01em}
 .rt-link{color:var(--muted);font-weight:600;font-size:12px}
+.rt-tag{font-size:10px;font-weight:800;letter-spacing:.02em;padding:2px 8px;border-radius:999px;color:#fff}
+.rt-tag.free{background:#16a34a}
+.rt-tag.paid{background:#dc2626}
 .rt-card:hover .rt-text{color:var(--blue)}
 .banners{max-width:1440px;margin:26px auto 0;padding:0 20px}
 .bnr-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -12px rgba(16,33,63,.25);background:#eef2f9}
@@ -317,7 +320,8 @@ function renderRecTools(list){
  const domain=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
  $('#rtList').innerHTML=list.map(t=>{
   const icon=t.icon&&TW.safeUrl(t.icon)?`<img class="rt-icon" src="${E(t.icon)}" alt="">`:'<div class="rt-icon"></div>';
-  return `<a class="rt-card" href="${E(t.link)}" target="_blank" rel="noopener">${icon}<span class="rt-info"><span class="rt-text">${E(t.text)}</span><span class="rt-link">${E(domain(t.link))}</span></span></a>`;
+  const tag=`<span class="rt-tag ${t.paid?'paid':'free'}">${t.paid?'PAID':'FREE'}</span>`;
+  return `<a class="rt-card" href="${E(t.link)}" target="_blank" rel="noopener">${icon}<span class="rt-info"><span class="rt-text">${E(t.text)}</span><span class="rt-link">${E(domain(t.link))}</span>${tag}</span></a>`;
  }).join('');
 }
 function renderTesti(T){

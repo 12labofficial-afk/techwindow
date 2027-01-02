@@ -133,7 +133,7 @@ TW.settings=()=>load('settings',async()=>{
 /* ---------- recommended tools (Admin → Tools: a text + link + auto-fetched site logo, shown as a card on the home page) ---------- */
 TW.recTools=()=>load('rectools',async()=>{
  const {data,error}=await sb.from('recommended_tools').select('*').eq('is_active',true).order('sort_order').order('created_at');
- if(error)throw error;return data.map(r=>({id:r.id,text:r.text||'',link:r.link_url||'',icon:r.icon_url||''}))},[]);
+ if(error)throw error;return data.map(r=>({id:r.id,text:r.text||'',link:r.link_url||'',icon:r.icon_url||'',paid:!!r.is_paid}))},[]);
 
 /* instant (synchronous) copy: last cached DB data, or the built-in demo data — pages paint this first, then refresh from the DB */
 TW.cache={products:()=>ls.get('products',SEED.products),testi:()=>ls.get('testi',SEED.testimonials),banners:()=>ls.get('banners',[]),videos:()=>ls.get('videos',SEED.videos||[]),seminar:()=>ls.get('seminar',null),partners:()=>ls.get('partners',[]),recTools:()=>ls.get('rectools',[]),settings:()=>Object.assign({},SEED.settings,ls.get('settings',{}))};
